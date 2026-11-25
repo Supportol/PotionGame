@@ -1,0 +1,11 @@
+/.vs/
+/Backup/
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/dist/
+/saves/
+/SpellcraftDiner.exe
+/SpellcraftDiner.pdb
+*.user
