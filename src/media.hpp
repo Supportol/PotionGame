@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <map>
+#include <span>
 
 namespace diner {
 
@@ -27,6 +28,9 @@ public:
 private:
     std::vector<Texture2D> loaded_;
     Texture2D load(const std::filesystem::path& file);
+    Texture2D loadAsset(const std::filesystem::path& folder, std::string_view path);
+    Texture2D loadEmbedded(std::string_view path);
+    Texture2D loadImage(std::string extension, std::span<const unsigned char> bytes);
 };
 
 class Audio {
@@ -50,7 +54,5 @@ private:
     float duck_ = 1;
     bool ready_ = false;
 };
-
-std::filesystem::path gameDirectory();
 
 } // namespace diner

@@ -12,12 +12,7 @@ cmake --build build-cpp --config Release --parallel 1 -- /nodeReuse:false
 if errorlevel 1 exit /b 1
 ctest --test-dir build-cpp -C Release --output-on-failure
 if errorlevel 1 exit /b 1
-if not exist dist mkdir dist
 copy /y "build-cpp\Release\SpellcraftDiner.exe" "SpellcraftDiner.exe" >nul
 if errorlevel 1 exit /b 1
-copy /y "build-cpp\Release\SpellcraftDiner.exe" "dist\SpellcraftDiner.exe" >nul
-if errorlevel 1 exit /b 1
-robocopy assets dist\assets /E /XF *.py *.pyc /XD __pycache__ /NFL /NDL /NJH /NJS /NP
-if errorlevel 8 exit /b 1
-echo Build complete. Launch SpellcraftDiner.exe.
+echo Build complete. Share SpellcraftDiner.exe.
 exit /b 0

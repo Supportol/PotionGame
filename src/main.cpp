@@ -1,4 +1,6 @@
 #include "view.hpp"
+#include "display.hpp"
+#include "embedded_assets.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -10,6 +12,67 @@ namespace {
 
 int wrapped(int index, int step, int count) { return (index + step + count) % count; }
 
+void drawView(View& view, const Canvas& canvas, float dt) {
+    constexpr Color background{15, 11, 24, 255};
+    ClearBackground(background);
+    BeginScissorMode(static_cast<int>(std::round(canvas.offset.x)), static_cast<int>(std::round(canvas.offset.y)),
+                     static_cast<int>(std::round(width * canvas.scale)), static_cast<int>(std::round(height * canvas.scale)));
+    BeginMode2D({canvas.offset, {}, 0, canvas.scale});
+    view.draw(dt);
+    EndMode2D();
+    EndScissorMode();
+}
+
+class FrameRenderer {
+public:
+    ~FrameRenderer() {
+        if (target_.id)
+            UnloadRenderTexture(target_);
+    }
+
+    void draw(View& view, const Canvas& canvas, int display, float dt) {
+        const auto& mode = displays[display];
+        const Rectangle output{canvas.offset.x, canvas.offset.y, width * canvas.scale, height * canvas.scale};
+        int renderWidth = 0;
+        int renderHeight = 0;
+        if (mode.fullscreen && mode.width > 0) {
+            const float scale = fitCanvas(mode.width, mode.height).scale;
+            renderWidth = static_cast<int>(std::round(width * scale));
+            renderHeight = static_cast<int>(std::round(height * scale));
+            if (renderWidth == std::round(output.width) && renderHeight == std::round(output.height))
+                renderWidth = renderHeight = 0;
+        }
+        if (renderWidth != renderWidth_ || renderHeight != renderHeight_) {
+            if (target_.id)
+                UnloadRenderTexture(target_);
+            target_ = {};
+            renderWidth_ = renderWidth;
+            renderHeight_ = renderHeight;
+            if (renderWidth_ > 0) {
+                target_ = LoadRenderTexture(renderWidth_, renderHeight_);
+                if (target_.id)
+                    SetTextureFilter(target_.texture, TEXTURE_FILTER_BILINEAR);
+            }
+        }
+
+        BeginDrawing();
+        if (target_.id) {
+            BeginTextureMode(target_);
+            drawView(view, fitCanvas(renderWidth_, renderHeight_), dt);
+            EndTextureMode();
+            ClearBackground({15, 11, 24, 255});
+            DrawTexturePro(target_.texture, {0, 0, float(renderWidth_), -float(renderHeight_)}, output, {}, 0, WHITE);
+        } else {
+            drawView(view, canvas, dt);
+        }
+        EndDrawing();
+    }
+
+private:
+    RenderTexture2D target_{};
+    int renderWidth_ = 0, renderHeight_ = 0;
+};
+
 void framePacing(bool vsync) {
     if (vsync)
         SetWindowState(FLAG_VSYNC_HINT);
@@ -20,23 +83,16 @@ void framePacing(bool vsync) {
 }
 
 void applyDisplay(Game& game, int index, bool store) {
-    game.display = index;
-    if (IsWindowFullscreen())
-        ToggleFullscreen();
-    const auto mode = displays[index];
-    const int monitor = GetCurrentMonitor();
-    const int displayWidth = GetMonitorWidth(monitor);
-    const int displayHeight = GetMonitorHeight(monitor);
-    const int windowWidth = mode.width > 0 ? mode.width : displayWidth;
-    const int windowHeight = mode.height > 0 ? mode.height : displayHeight;
-    SetWindowSize(windowWidth, windowHeight);
-    if (mode.fullscreen) {
-        ToggleFullscreen();
-    } else {
-        const auto pos = GetMonitorPosition(monitor);
-        SetWindowPosition(static_cast<int>(pos.x) + std::max(0, (displayWidth - windowWidth) / 2),
-                          static_cast<int>(pos.y) + std::max(0, (displayHeight - windowHeight) / 2));
+    if (!configureDisplay(displays[index])) {
+        if (!store || !configureDisplay(displays[game.display])) {
+            game.display = 6;
+            configureDisplay(displays[game.display]);
+        }
+        framePacing(game.save.settings.vsync);
+        game.note("Windows не смогла переключить режим экрана.", 4);
+        return;
     }
+    game.display = index;
     framePacing(game.save.settings.vsync);
     if (store) {
         game.storedDisplay = index;
@@ -272,6 +328,7 @@ int app(int argc, char* argv[]) {
         Audio audio(root);
         game.bossArtCount = static_cast<int>(art.bosses.size());
         View view(game, art);
+        FrameRenderer renderer;
         applyDisplay(game, requested, false);
         bool vsync = game.save.settings.vsync;
         bool running = true;
@@ -296,15 +353,7 @@ int app(int argc, char* argv[]) {
             game.advance(dt);
             audio.frame(game, dt);
             canvas = fitCanvas(GetScreenWidth(), GetScreenHeight());
-            BeginDrawing();
-            ClearBackground({15, 11, 24, 255});
-            BeginScissorMode(static_cast<int>(std::round(canvas.offset.x)), static_cast<int>(std::round(canvas.offset.y)),
-                             static_cast<int>(std::round(width * canvas.scale)), static_cast<int>(std::round(height * canvas.scale)));
-            BeginMode2D({canvas.offset, {}, 0, canvas.scale});
-            view.draw(dt);
-            EndMode2D();
-            EndScissorMode();
-            EndDrawing();
+            renderer.draw(view, canvas, game.display, dt);
         }
         if (game.screen == Screen::Playing || game.screen == Screen::Pause)
             game.saveRecord();

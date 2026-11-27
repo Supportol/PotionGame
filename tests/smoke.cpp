@@ -1,4 +1,5 @@
 #include "view.hpp"
+#include "embedded_assets.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -168,11 +169,24 @@ void graphics(const fs::path& project, const fs::path& build, const fs::path& sa
     {
         Game game(saveFile, 19);
         game.save.settings.reducedMotion = false;
-        Art art(project);
+        Art art(build / "standalone-test");
         require(art.menu.id && art.font.texture.id && GetGlyphIndex(art.font, 0x0410) != GetGlyphIndex(art.font, '?'),
-                "Menu image or Cyrillic font is missing");
-        require(std::ranges::count_if(art.portraits, [](auto texture) { return texture.id != 0; }) == 6, "Guest portraits are missing");
-        require(std::ranges::count_if(art.bottles, [](auto texture) { return texture.id != 0; }) == 6, "Bottle images are missing");
+                "Standalone menu image or Cyrillic font is missing");
+        require(std::ranges::count_if(art.portraits, [](auto texture) { return texture.id != 0; }) == 6, "Embedded guest portraits are missing");
+        require(std::ranges::count_if(art.bottles, [](auto texture) { return texture.id != 0; }) == 6, "Embedded bottle images are missing");
+        {
+            Art localArt(project);
+            require(std::ranges::equal(art.bosses, localArt.bosses, {}, &BossArt::name, &BossArt::name),
+                    "Embedded boss art does not match the project");
+        }
+        for (const auto path : {"music/menu.mp3", "music/game.mp3", "music/shop.mp3"}) {
+            const auto data = embeddedBytes(path);
+            require(!data.empty(), "Embedded music is missing");
+            const auto wave = LoadWaveFromMemory(".mp3", data.data(), static_cast<int>(data.size()));
+            const bool decoded = wave.frameCount > 0 && wave.data;
+            UnloadWave(wave);
+            require(decoded, "Embedded music cannot be decoded");
+        }
         View view(game, art);
         game.bossArtCount = static_cast<int>(art.bosses.size());
         game.start();

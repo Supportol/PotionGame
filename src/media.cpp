@@ -1,4 +1,5 @@
 #include "media.hpp"
+#include "embedded_assets.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -36,6 +37,14 @@ std::vector<fs::path> imagesIn(const fs::path& folder) {
     }
     std::ranges::sort(result);
     return result;
+}
+
+std::string bossName(const fs::path& file) {
+    auto utf8 = file.stem().u8string();
+    std::string name(utf8.begin(), utf8.end());
+    std::ranges::replace(name, '_', ' ');
+    std::ranges::replace(name, '-', ' ');
+    return name;
 }
 
 Font loadFont(const fs::path& file) {
@@ -104,20 +113,23 @@ Sound synthesize(const SoundDef& def) {
 
 } // namespace
 
-fs::path gameDirectory() {
-#ifdef _WIN32
-    const std::string_view utf8(GetApplicationDirectory());
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
-#else
-    return fs::path(GetApplicationDirectory());
-#endif
-}
-
 Texture2D Art::load(const fs::path& file) {
     const auto bytes = fileBytes(file);
+    return loadImage(file.extension().string(), bytes);
+}
+
+Texture2D Art::loadAsset(const fs::path& folder, std::string_view path) {
+    const auto texture = load(folder / path);
+    return texture.id ? texture : loadEmbedded(path);
+}
+
+Texture2D Art::loadEmbedded(std::string_view path) {
+    return loadImage(std::string(path.substr(path.find_last_of('.'))), embeddedBytes(path));
+}
+
+Texture2D Art::loadImage(std::string extension, std::span<const unsigned char> bytes) {
     if (bytes.empty())
         return {};
-    auto extension = file.extension().string();
     std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     auto image = LoadImageFromMemory(extension.c_str(), bytes.data(), static_cast<int>(bytes.size()));
     if (!image.data)
@@ -133,27 +145,38 @@ Texture2D Art::load(const fs::path& file) {
 
 Art::Art(const fs::path& root) : portraits(species.size()), bottles(potions.size()) {
     const auto folder = root / "assets";
-    const auto preview = folder / "preview_v2";
     for (const auto& file : imagesIn(folder / "menu")) {
         menu = load(file);
         if (menu.id)
             break;
     }
+    if (!menu.id) {
+        for (const auto& asset : embeddedAssets()) {
+            if (asset.path.starts_with("menu/") && (menu = loadEmbedded(asset.path)).id)
+                break;
+        }
+    }
     if (!menu.id)
-        menu = load(preview / "menus" / "main_tavern.png");
+        menu = loadAsset(folder, "preview_v2/menus/main_tavern.png");
     for (const auto& file : imagesIn(folder / "boss")) {
         const auto texture = load(file);
-        if (!texture.id)
-            continue;
-        auto utf8 = file.stem().u8string();
-        std::string name(utf8.begin(), utf8.end());
-        std::ranges::replace(name, '_', ' ');
-        std::ranges::replace(name, '-', ' ');
-        bosses.push_back({std::move(name), texture});
+        if (texture.id)
+            bosses.push_back({bossName(file), texture});
+    }
+    if (bosses.empty()) {
+        for (const auto& asset : embeddedAssets()) {
+            if (!asset.path.starts_with("boss/"))
+                continue;
+            const auto texture = loadEmbedded(asset.path);
+            if (texture.id) {
+                const fs::path file(std::u8string(asset.path.begin(), asset.path.end()));
+                bosses.push_back({bossName(file), texture});
+            }
+        }
     }
     for (std::size_t i = 0; i < species.size(); ++i) {
         if (!species[i].portrait.empty())
-            portraits[i] = load(preview / "clients" / (std::string(species[i].portrait) + ".png"));
+            portraits[i] = loadAsset(folder, "preview_v2/clients/" + std::string(species[i].portrait) + ".png");
     }
     const std::map<std::string_view, std::string_view> art{
         {"fire", "phoenix_fire"}, {"ice", "glacier_heart"}, {"heal", "verdant_life"},
@@ -161,7 +184,7 @@ Art::Art(const fs::path& root) : portraits(species.size()), bottles(potions.size
     };
     for (std::size_t i = 0; i < potions.size(); ++i) {
         if (const auto found = art.find(potions[i].id); found != art.end())
-            bottles[i] = load(preview / "potions" / (std::string(found->second) + ".png"));
+            bottles[i] = loadAsset(folder, "preview_v2/potions/" + std::string(found->second) + ".png");
     }
     auto radial = GenImageGradientRadial(128, 128, 0, WHITE, BLANK);
     glow = LoadTextureFromImage(radial);
@@ -206,8 +229,11 @@ Audio::Audio(const fs::path& root) {
         track.bytes = fileBytes(root / "assets" / "music" / names[i]);
         if (track.bytes.empty())
             track.bytes = fileBytes(root / names[i]);
-        if (!track.bytes.empty()) {
-            track.music = LoadMusicStreamFromMemory(".mp3", track.bytes.data(), static_cast<int>(track.bytes.size()));
+        const auto data = track.bytes.empty()
+            ? embeddedBytes(std::string("music/") + names[i])
+            : std::span<const unsigned char>(track.bytes);
+        if (!data.empty()) {
+            track.music = LoadMusicStreamFromMemory(".mp3", data.data(), static_cast<int>(data.size()));
             track.music.looping = true;
         }
     }
