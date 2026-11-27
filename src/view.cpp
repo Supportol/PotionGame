@@ -12,6 +12,11 @@ namespace {
 constexpr Color ink{15, 12, 24, 255};
 constexpr float tau = 2 * std::numbers::pi_v<float>;
 
+float readableSize(float size) {
+    // Give small labels the largest boost while preserving headline hierarchy.
+    return size + std::clamp(8.f - (size - 14.f) * .25f, 0.f, 8.f);
+}
+
 void ellipse(Vector2 p, float w, float h, Color c) {
     DrawEllipse(static_cast<int>(p.x), static_cast<int>(p.y), w, h, c);
 }
@@ -72,14 +77,23 @@ void View::click(Vector2 position) {
     clickTime_ = .24f;
 }
 
-void View::label(std::string_view text, float x, float y, float size, Color color, Align align, bool bold, bool shadow) const {
+void View::label(std::string_view text, float x, float y, float size, Color color, Align align, bool bold,
+                 bool shadow, float maxWidth) const {
     const std::string utf8(text);
     const Font font = bold ? art_.bold : art_.font;
-    const float len = MeasureTextEx(font, utf8.c_str(), size, 0).x;
+    size = readableSize(size);
+    float spacing = size * .025f;
+    float len = MeasureTextEx(font, utf8.c_str(), size, spacing).x;
+    if (maxWidth > 0 && len > maxWidth) {
+        const float fit = maxWidth / len;
+        size *= fit;
+        spacing *= fit;
+        len = MeasureTextEx(font, utf8.c_str(), size, spacing).x;
+    }
     const Vector2 at{x - (align == Align::Center ? len / 2 : align == Align::Right ? len : 0), y - size / 2};
     if (shadow)
-        DrawTextEx(font, utf8.c_str(), {at.x + 2, at.y + 2}, size, 0, Fade(ink, color.a / 255.f * .9f));
-    DrawTextEx(font, utf8.c_str(), at, size, 0, color);
+        DrawTextEx(font, utf8.c_str(), {at.x + 2, at.y + 2}, size, spacing, Fade(ink, color.a / 255.f * .9f));
+    DrawTextEx(font, utf8.c_str(), at, size, spacing, color);
 }
 
 void View::panel(Rectangle r, Color fill, Color border, float alpha, bool shadow) const {
@@ -110,9 +124,10 @@ void View::button(Rectangle r, std::string_view title, Action action, int index,
     glow({cx, cy}, r.width * 1.52f, r.height * 2.12f, gold, opacity * (.19f * hover + .16f * anim.active + .26f * anim.press));
     const Color border = mix(mix(base, ink, .3f), gold, std::max({anim.active * .65f, hover * .76f, anim.press * .58f}));
     panel(r, base, border, opacity);
-    label(title, cx, cy - (detail.empty() ? 0 : 11), size, Fade(enabled ? textColor : muted, opacity), Align::Center, true, true);
+    label(title, cx, cy - (detail.empty() ? 0 : 13), size, Fade(enabled ? textColor : muted, opacity),
+          Align::Center, true, true, r.width - 18);
     if (!detail.empty())
-        label(detail, cx, cy + 20, 15, Fade(muted, opacity), Align::Center);
+        label(detail, cx, cy + 23, 16, Fade(textColor, opacity), Align::Center, false, true, r.width - 24);
 }
 
 View::Control View::animate(Action action, int index, Rectangle rect, bool enabled, bool active, float impulse) {
@@ -533,9 +548,10 @@ void View::overlays() const {
         const float slide = (1 - easeOut(g_.messageAge / .19f)) * 13 * g_.motion();
         const float y = (g_.screen == Screen::Playing ? 704.f : 1028.f) + slide;
         const float alpha = smooth(g_.messageTime / .52f) * easeOut(g_.messageAge / .15f);
-        const float w = std::clamp(MeasureTextEx(art_.font, g_.message.c_str(), 21, 0).x + 60, 288.f, 1540.f);
+        const float messageSize = readableSize(21);
+        const float w = std::clamp(MeasureTextEx(art_.bold, g_.message.c_str(), messageSize, messageSize * .025f).x + 60, 288.f, 1540.f);
         panel({960 - w / 2, y - 21, w, 42}, {31, 25, 47, 255}, {47, 39, 63, 255}, alpha * .94f, false);
-        label(g_.message, 960, y, 21, Fade(textColor, alpha));
+        label(g_.message, 960, y, 21, Fade(textColor, alpha), Align::Center, true, false, w - 48);
     }
     if (g_.flash > 0 && !g_.save.settings.reducedMotion)
         DrawRectangle(0, 0, width, height, Fade(g_.flashColor, g_.flash * g_.flash * .56f));

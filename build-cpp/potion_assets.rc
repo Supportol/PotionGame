@@ -1,0 +1,21 @@
+#pragma code_page(65001)
+RAYLIB_LICENSE RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/vendor/raylib/LICENSE"
+NLOHMANN_JSON_LICENSE RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/vendor/nlohmann/LICENSE.MIT"
+1000 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/boss/Anton.png" // 36ed2892143101ba0e81065cb2993eadd54172f8d341a7cfaf8ea36abc815d49
+1001 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/boss/Artem.png" // 7e223229f67c60ee2648ee064d8e2aeef05bd89c36a378cc4a8e6dd68ff09612
+1002 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/music/game.mp3" // 30e5e8ddf508ccf70aba59f8803dcb35046560937406973df3876b8dc2cbfcc3
+1003 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/music/menu.mp3" // 7fc2eb92265eab881b83d421ae5ec1b2735447e413b8a2a52c9c151e84030031
+1004 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/music/shop.mp3" // 1b23fd6c2e208b34570acf86136e247be92cbc6eeaa055f202ec247ed70facbc
+1005 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/celestial_witch.png" // 97639005d1fd9059363a9eb8ba18b5e737697ae9e8530f7409262dc07617f6a7
+1006 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/ember_kitsune.png" // 398b35ab6befae8e9534e2c5079a41ce6e479d751297b55feeb8e6388220de88
+1007 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/goblin_merchant.png" // 784e1088f123d38b270e6ec4ca1bd137df32ed9b75f4dee4790eb9309832959b
+1008 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/mint_slime.png" // 965883a2396454b20fab2e2ad5a3d7f490e571087f6da5817e67778b2893dc24
+1009 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/moss_golem.png" // 160eeccb1b2926761b55f7fe36259283710a8e4fa69b3570e3a580638269a3d4
+1010 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/clients/starlight_fairy.png" // d91523700df73db6e0ce4e6fee1fcfa364eda0d81446bf38e72653b3d19db227
+1011 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/menus/main_tavern.png" // b208a541bdfc2daccb2c9983d17a841870b3058b9b57d36cd6bf1d585fa24da2
+1012 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/glacier_heart.png" // be5901752e351b73ab17186ef29a2c393e86045a3c31e99bca1adca01de899ce
+1013 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/moonlight.png" // 3a106e29b501a5a10aca16d5b07f78a994d90430469e17234dc162cc66829d40
+1014 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/phoenix_fire.png" // 6766dfcea53c5231b6ac8088b9aebc26c2373d432e3d49826c68a51fb46c408e
+1015 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/prismatic_wish.png" // a1fdfd66a7a430004edf255f7c9808e2b7a305d2c327b150a392ac5c1c314582
+1016 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/verdant_life.png" // c8017cdedd0080e3b0d028d4bcca367170d0f0257f871481ff6619087e95a325
+1017 RCDATA "C:/Users/Supportol_228/Desktop/PotionGame/assets/preview_v2/potions/void_cosmos.png" // 9b32705d6a15b2f82cc11f49d186a5e7b761cad05297bfe755513fe0c8eab6e2

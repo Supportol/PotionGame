@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "coins": 13036,
+  "upgrades": {
+    "capacity": 0,
+    "patience": 0,
+    "wealth": 0,
+    "charm": 0,
+    "life": 0,
+    "ward": 0,
+    "hourglass": 0
+  },
+  "ingredients": [
+    "fire",
+    "ice",
+    "leaf"
+  ],
+  "potions": [
+    "fire",
+    "ice",
+    "heal",
+    "steam",
+    "spicy_tea",
+    "frost_leaf"
+  ],
+  "best": {
+    "classic_normal": 4632
+  },
+  "mode": "classic",
+  "difficulty": "normal",
+  "screen_mode": "native",
+  "settings": {
+    "music": 0.5,
+    "sfx": 0.8,
+    "shake": false,
+    "particles": 1,
+    "hints": false,
+    "show_fps": true
+  },
+  "stats": {
+    "games": 13,
+    "served": 128,
+    "brewed": 136,
+    "exploded": 3,
+    "best_combo": 34,
+    "play_time": 470.33709609998596,
+    "coins_earned": 13036,
+    "bosses": 15,
+    "golden": 3
+  },
+  "collection": {}
+}

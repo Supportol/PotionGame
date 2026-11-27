@@ -1,0 +1,11 @@
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/potion_game.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/potion_views.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/SpellcraftDiner.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/Experimental.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/Nightly.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/Continuous.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/NightlyMemoryCheck.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/potion_checks.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/RUN_TESTS.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/ALL_BUILD.dir
+C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/ZERO_CHECK.dir

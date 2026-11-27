@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+<defs><linearGradient id="robe" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a5aa98"/><stop offset=".55" stop-color="#747f7b"/><stop offset="1" stop-color="#4f5c60"/></linearGradient><linearGradient id="metal"><stop stop-color="#fff0a3"/><stop offset=".45" stop-color="#c68a3d"/><stop offset=".7" stop-color="#ffe29a"/><stop offset="1" stop-color="#8a512c"/></linearGradient><linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><ellipse cx="256" cy="588" rx="151" ry="20" fill="#171426" opacity=".28"/>
+<path d="M159 326Q100 347 83 454L137 476L162 429L149 548L207 572H306L365 548L350 426L379 477L429 454Q411 347 352 326Z" fill="url(#robe)" stroke="#29283a" stroke-width="10" stroke-linejoin="round"/>
+<path d="M202 352L186 524L235 550M307 351L328 522L279 550" fill="none" stroke="#a3a194" stroke-width="7" opacity=".5"/>
+<path d="M159 198L183 124L256 95L333 129L356 210L329 305L255 334L181 302Z" fill="#858d86" stroke="#29283a" stroke-width="10"/>
+<path d="M185 151L256 121L324 151L305 182L211 183Z" fill="#aeb2a1" opacity=".55"/>
+<path d="M196 217L237 207L232 242L194 244ZM277 207L320 217L320 244L282 242Z" fill="#29283a"/><path d="M204 221L229 218" stroke="#ffd36e" stroke-width="10" stroke-linecap="round"/><path d="M288 218L312 222" stroke="#ffd36e" stroke-width="10" stroke-linecap="round"/>
+<path d="M220 277Q257 293 294 274" fill="none" stroke="#42444a" stroke-width="9" stroke-linecap="round"/>
+<path d="M173 175L205 196L189 232M325 153L299 177L319 195M238 118L256 153L276 126M152 404L196 422L174 460M337 363L311 400L343 417" fill="none" stroke="#525c5b" stroke-width="6"/>
+<path d="M158 328Q256 362 353 328L337 378Q256 402 172 374Z" fill="#7b4a68" stroke="#29283a" stroke-width="7"/><path d="M327 370L359 467L320 474L291 382" fill="#9b5b78" stroke="#29283a" stroke-width="6"/>
+<path d="M152 135Q181 99 215 109L203 131L225 137L195 151L176 143L163 163Z" fill="#628657"/><path d="M309 304Q334 279 351 293L344 316L326 324Z" fill="#6d965e"/>
+<path d="M121 398L93 424L112 455L143 443Z" fill="#77d6df" stroke="#d4ffff" stroke-width="4"/><path d="M373 473L397 494L381 526L351 509Z" fill="#75bddd" stroke="#d4ffff" stroke-width="4"/>
+<path d="M184 546L172 589H238L243 557M327 546L339 589H274L270 557" fill="#676f70" stroke="#29283a" stroke-width="9"/></svg>

@@ -1,0 +1,66 @@
+{
+  "best": {
+    "classic_normal": 4632
+  },
+  "coins": 16250,
+  "collection": {
+    "DRAGON": 5,
+    "FAIRY": 8,
+    "GHOST": 4,
+    "GOBLIN": 10,
+    "GOLEM": 8,
+    "KITSUNE": 9,
+    "MERMAID": 11,
+    "MUSHROOM": 8,
+    "SLIME": 8,
+    "WITCH": 8
+  },
+  "difficulty": "normal",
+  "ingredients": [
+    "fire",
+    "ice",
+    "leaf",
+    "stardust"
+  ],
+  "mode": "classic",
+  "potions": [
+    "fire",
+    "ice",
+    "heal",
+    "steam",
+    "spicy_tea",
+    "frost_leaf"
+  ],
+  "screen_mode": "native",
+  "settings": {
+    "hints": true,
+    "music": 0.800000011920929,
+    "particles": 2,
+    "reduced_motion": false,
+    "sfx": 0.5,
+    "shake": false,
+    "show_fps": true,
+    "vsync": false
+  },
+  "stats": {
+    "best_combo": 34,
+    "bosses": 20,
+    "brewed": 242,
+    "coins_earned": 20317,
+    "exploded": 9,
+    "games": 25,
+    "golden": 9,
+    "play_time": 872.7835701333801,
+    "served": 207
+  },
+  "upgrades": {
+    "capacity": 0,
+    "charm": 0,
+    "hourglass": 0,
+    "life": 3,
+    "patience": 5,
+    "ward": 2,
+    "wealth": 5
+  },
+  "version": 3
+}

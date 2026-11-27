@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Supportol_228\Desktop\PotionGame\build-cpp\CMakeFiles\5b39fe898797fa1965feb59fef0dae8e\NightlyMemoryCheck.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\Supportol_228\Desktop\PotionGame\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\Supportol_228\Desktop\PotionGame\build-cpp\CMakeFiles\NightlyMemoryCheck" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{DA8184E0-2B43-330B-9441-96CCF5C1993F}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

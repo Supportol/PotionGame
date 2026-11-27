@@ -81,7 +81,7 @@ void View::shop() {
             const auto [r, hover, bought] = itemMotion(card(i, 220, 128), i, i, enabled);
             panel(r, mix(panelColor, magic, .16f * hover), mix(mix(accent, gold, hover), good, bought));
             label(u.name, r.x + 25, r.y + 30, 27, textColor, Align::Left, true);
-            label(u.description, r.x + 25, r.y + 68, 18, muted, Align::Left);
+            label(u.description, r.x + 25, r.y + 64, 18, muted, Align::Left, false, false, r.width - 52);
             for (int j = 0; j < u.maxLevel; ++j)
                 DrawCircleV({r.x + r.width - 27 - (u.maxLevel - j - 1) * 22.f, r.y + 25},
                             7 + (j == level - 1 ? 3 * bought * g_.motion() : 0), j < level ? gold : dark);
@@ -104,7 +104,8 @@ void View::shop() {
             panel(r, fill, mix(mix(accent, gold, hover), good, bought));
             ingredient(i, {r.x + 53, r.y + 53}, 1.15f, fill);
             label(item.name, r.x + 101, r.y + 36, 27, textColor, Align::Left, true);
-            label("Открывает ингредиент для котла", r.x + 101, r.y + 69, 17, muted, Align::Left);
+            if (!owned)
+                label("Для варки зелий", r.x + 101, r.y + 69, 17, muted, Align::Left);
             if (owned)
                 label("ОТКРЫТО", r.x + r.width - 32, r.y + 75, 17, good, Align::Right, true);
             else
@@ -122,7 +123,7 @@ void View::shop() {
             panel(r, mix(panelColor, p.color, .22f * hover), mix(mix(accent, gold, hover), good, bought));
             bottle(i, {r.x + 50, r.y + 59}, .72f + .08f * hover * g_.motion(), owned ? .82f : 1, hover > .1f || bought > .1f);
             label(p.name, r.x + 105, r.y + 28, 23, textColor, Align::Left, true);
-            label(recipeNames(p), r.x + 105, r.y + 59, 18, muted, Align::Left);
+            label(recipeNames(p), r.x + 105, r.y + 59, 18, muted, Align::Left, false, false, r.width - 128);
             if (owned)
                 label("ОТКРЫТО", r.x + r.width - 32, r.y + 92, 17, good, Align::Right, true);
             else {
@@ -157,7 +158,8 @@ void View::book() {
             const bool owned = g_.save.knownPotions[item];
             panel(r, owned ? panelColor : closed, accent);
             bottle(owned ? item : -1, {r.x + 52, r.y + 60}, .60f);
-            label(owned ? p.name : "???", r.x + 103, r.y + 34, 24, owned ? textColor : muted, Align::Left, true);
+            label(owned ? p.name : "???", r.x + 103, r.y + 34, 24, owned ? textColor : muted,
+                  Align::Left, true, false, r.width - (p.bossOnly ? 216 : 128));
             if (owned) {
                 for (int j = 0; j < static_cast<int>(p.recipe.size()); ++j)
                     ingredient(p.recipe[j], {r.x + 109 + 45.f * j, r.y + 83}, .62f, panelColor);
@@ -202,7 +204,7 @@ void View::book() {
                 DrawCircleV({x, r.y + 112}, 35, dark);
                 DrawCircleLinesV({x, r.y + 112}, 35, accent);
                 label("?", x, r.y + 109, 47, muted, Align::Center, true);
-                label("Обслужите, чтобы открыть", x, r.y + 193, 16, muted);
+                label("Обслужите, чтобы открыть", x, r.y + 193, 16, muted, Align::Center, false, false, r.width - 22);
             }
         }
     } else {
@@ -251,7 +253,7 @@ void View::settings() {
     const auto choice = [this, &row](float x, float y, std::string_view name, std::string_view val, Action action) {
         row(x, y, name);
         button({x + 280, y + 7, 48, 40}, "←", action, -1, true, false, {}, dark, 20);
-        label(val, x + 448, y + 28, 18, gold, Align::Center, true);
+        label(val, x + 440, y + 28, 18, gold, Align::Center, true, false, 208);
         button({x + 551, y + 7, 48, 40}, "→", action, 1, true, false, {}, dark, 20);
     };
     const auto sliderRow = [this, &row](float y, std::string_view title, Action action, float value) {
@@ -311,7 +313,7 @@ void View::help() {
         DrawCircleV({411, y + 55}, 25, mix(dark, gold, .23f));
         label(std::to_string(i + 1), 411, y + 55, 24, gold, Align::Center, true);
         label(rows[i].first, 459, y + 36, 28, gold, Align::Left, true);
-        label(rows[i].second, 459, y + 77, 21, textColor, Align::Left);
+        label(rows[i].second, 459, y + 77, 21, textColor, Align::Left, false, false, 1073);
     }
 }
 

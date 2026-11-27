@@ -1,0 +1,19 @@
+Start testing: Nov 27 13:19 Беларусь (зима)
+----------------------------------------------------------
+1/1 Testing: gameplay_save_and_layout
+1/1 Test: gameplay_save_and_layout
+Command: "C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/Release/potion_checks.exe" "C:/Users/Supportol_228/Desktop/PotionGame" "C:/Users/Supportol_228/Desktop/PotionGame/build-cpp"
+Directory: C:/Users/Supportol_228/Desktop/PotionGame/build-cpp
+"gameplay_save_and_layout" start time: Nov 27 13:19 Беларусь (зима)
+Output:
+----------------------------------------------------------
+Catalog, purchase, brew, pause, serve, boss, stardust, save, frame timing and both layouts passed.
+<end of output>
+Test time =   1.94 sec
+----------------------------------------------------------
+Test Passed.
+"gameplay_save_and_layout" end time: Nov 27 13:19 Беларусь (зима)
+"gameplay_save_and_layout" time elapsed: 00:00:01
+----------------------------------------------------------
+
+End testing: Nov 27 13:19 Беларусь (зима)

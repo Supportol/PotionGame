@@ -61,7 +61,7 @@ private:
     float dt_ = 0;
 
     void label(std::string_view text, float x, float y, float size, Color color = textColor,
-               Align align = Align::Center, bool bold = false, bool shadow = false) const;
+               Align align = Align::Center, bool bold = false, bool shadow = false, float maxWidth = 0) const;
     void panel(Rectangle r, Color fill = panelColor, Color border = {87, 71, 111, 255},
                float alpha = 1, bool shadow = true) const;
     void button(Rectangle rect, std::string_view title, Action action, int index = 0, bool enabled = true,

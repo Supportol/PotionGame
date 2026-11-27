@@ -1,0 +1,10 @@
+^C:\USERS\SUPPORTOL_228\DESKTOP\POTIONGAME\BUILD-CPP\CMAKEFILES\5B39FE898797FA1965FEB59FEF0DAE8E\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/Supportol_228/Desktop/PotionGame -BC:/Users/Supportol_228/Desktop/PotionGame/build-cpp --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/SpellcraftDiner.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

@@ -1,0 +1,10 @@
+^C:\USERS\SUPPORTOL_228\DESKTOP\POTIONGAME\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/Supportol_228/Desktop/PotionGame -BC:/Users/Supportol_228/Desktop/PotionGame/build-cpp --check-stamp-file C:/Users/Supportol_228/Desktop/PotionGame/build-cpp/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

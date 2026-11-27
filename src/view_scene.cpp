@@ -54,8 +54,9 @@ void View::mainMenu() {
     label(std::to_string(static_cast<Amount>(g_.shownCoins)), 78, 1034, 23, gold, Align::Left, true);
     panel({1450, 1009, 444, 49}, dusk, border, .96f);
     label("Рекорд: " + std::to_string(g_.record()) + "  ·  " + std::string(modes[g_.mode].label) + "/" +
-              std::string(difficulties[g_.difficulty].label), 1672, 1034, 19, textColor, Align::Center, true);
-    label("Enter — играть   ·   F11 — режим экрана", 960, 1045, 19, muted);
+              std::string(difficulties[g_.difficulty].label), 1672, 1034, 19, textColor, Align::Center, true, false, 416);
+    panel({688, 1021, 544, 42}, dusk, border, .94f);
+    label("Enter — играть   ·   F11 — режим экрана", 960, 1042, 19, textColor, Align::Center, true, false, 512);
 }
 
 void View::setup() {
@@ -109,13 +110,14 @@ void View::clientCard(const Client& client, float exit) {
     glow({at.x, rect.y + 88}, 247, 153, order.color, fade * (.18f + .16f * client.highlight));
     const auto title = client.boss ? (client.bossArt >= 0 ? std::string_view(art_.bosses[client.bossArt].name) : "Дракон") :
                        client.golden ? "ЗОЛОТОЙ КЛИЕНТ" : species[client.species].label;
-    label(title, at.x, rect.y + 19, 17, Fade((client.golden || client.boss) ? gold : muted, fade), Align::Center, true);
+    label(title, at.x, rect.y + 20, 18, Fade((client.golden || client.boss) ? gold : textColor, fade),
+          Align::Center, true, false, rect.width - 24);
     const float lift = std::sin(client.reaction * 3.1416f) * 16 * motion;
     portrait(client.species, {at.x, rect.y + 83 - lift}, (client.boss ? 96.f : 112.f) * std::clamp(arrive, .01f, 1.12f),
              t * 2.2f + client.phase, fade, client.bossArt);
     if (client.served) {
         constexpr std::array thanks{"Спасибо! Было вкусно!", "Великолепно!", "То, что нужно!", "Ммм, магия!", "Вы волшебник!"};
-        label(thanks[client.thanks], at.x, rect.y + 162, 17, Fade(good, fade), Align::Center, true);
+        label(thanks[client.thanks], at.x, rect.y + 162, 17, Fade(good, fade), Align::Center, true, false, rect.width - 22);
         for (int i = 0; i < 3 && g_.save.settings.particles > 0 && motion > 0; ++i) {
             const float phase = t * 3 + i * 2.1f;
             heart({at.x + std::cos(phase) * 57, rect.y + 84 + std::sin(phase) * 36}, 8, Fade(order.color, fade * .7f));
@@ -132,10 +134,11 @@ void View::clientCard(const Client& client, float exit) {
             bottle(client.orders[i], icon, .43f, fade * (i < static_cast<int>(client.order) ? .34f : 1.f), selected);
         }
         label(client.highlight > .64f ? "Отдать зелье" : order.shortName, at.x, rect.y + 183, 16,
-              Fade(client.highlight > .64f ? gold : textColor, fade), Align::Center, true);
+              Fade(client.highlight > .64f ? gold : textColor, fade), Align::Center, true, false, rect.width - 24);
     } else {
         bottle(client.desired(), {rect.x + 52, rect.y + 158}, .65f, fade);
-        label(order.shortName, at.x + 21, rect.y + 145, 18, Fade(textColor, fade), Align::Center, true);
+        label(order.shortName, at.x + 21, rect.y + 143, 20, Fade(textColor, fade),
+              Align::Center, true, false, 184);
         if (client.highlight > .58f) {
             label("Отдать!", at.x + 21, rect.y + 172, 16, Fade(gold, fade), Align::Center, true);
         } else if (g_.save.settings.hints) {
@@ -206,18 +209,19 @@ void View::play() {
             glow({at.x, at.y - 12}, 78, 57, item.color, .32f + k * .3f);
             ingredient(i, {at.x, at.y - 12 + std::sin(t * 4 + i) * 2 * k * motion},
                        .97f + (.10f * k - .10f * press) * motion, fill);
-            label(hotkeyLabels.substr(i, 1), r.x + 10, r.y + 12, 13, muted, Align::Left, true);
+            if (brewing)
+                DrawRectangleRounded(r, .33f, 8, Fade(dusk, .42f));
+            label(hotkeyLabels.substr(i, 1), r.x + 9, r.y + 14, 13, textColor, Align::Left, true, true);
         } else {
-            label(item.rare ? "Редкая находка" : "Закрыто", at.x, at.y - 11, item.rare ? 12.f : 14.f,
-                  item.rare ? gold : muted);
+            label(item.rare ? "Редкость" : "Закрыто", at.x, at.y - 14, 14, item.rare ? gold : muted,
+                  Align::Center, true, false, r.width - 12);
             if (!item.rare) {
                 label(std::to_string(item.cost), at.x - 9, at.y + 9, 14, gold, Align::Center, true);
-                coin({at.x + 18, at.y + 9}, 5);
+                coin({at.x + 21, at.y + 9}, 6);
             }
         }
-        label(item.shortName, at.x, r.y + r.height - 14, 14, owned ? textColor : muted);
-        if (brewing && owned)
-            DrawRectangleRounded(r, .33f, 8, Fade(dusk, .42f));
+        label(item.shortName, at.x, r.y + r.height - 15, 15, owned ? textColor : muted,
+              Align::Center, true, false, r.width - 10);
     }
 
     if (g_.frostMix > .01f) {
@@ -292,7 +296,7 @@ void View::play() {
     bottle(g_.cauldron.ready, {c.x, floatY}, ready ? 1.1f - .51f * (1 - easeBack(age / .44f)) * motion : .86f,
            returning ? .15f * rise : ready ? .62f + .38f * rise : 1, ready);
     label(ready ? potions[g_.cauldron.ready].shortName : "пусто", c.x, tray.y + tray.height - 20, 17,
-          ready ? textColor : muted, Align::Center, ready);
+          ready ? textColor : muted, Align::Center, ready, false, tray.width - 22);
     for (const auto& flight : g_.flights) {
         const auto trailColor = ingredients[flight.ingredient].color;
         for (int i = motion > 0 ? g_.save.settings.particles * 3 : 0; i > 0; --i) {

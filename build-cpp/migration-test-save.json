@@ -1,0 +1,60 @@
+{
+  "best": {
+    "classic_normal": 1489
+  },
+  "coins": 1694,
+  "collection": {
+    "DRAGON": 6,
+    "GOBLIN": 1
+  },
+  "difficulty": "normal",
+  "ingredients": [
+    "fire",
+    "ice",
+    "leaf",
+    "moon",
+    "stardust"
+  ],
+  "mode": "classic",
+  "potions": [
+    "fire",
+    "ice",
+    "heal",
+    "steam",
+    "spicy_tea",
+    "frost_leaf",
+    "ash_broth"
+  ],
+  "screen_mode": "window_900",
+  "settings": {
+    "hints": true,
+    "music": 0.699999988079071,
+    "particles": 1,
+    "reduced_motion": false,
+    "sfx": 0.800000011920929,
+    "shake": true,
+    "show_fps": false,
+    "vsync": false
+  },
+  "stats": {
+    "best_combo": 3,
+    "bosses": 2,
+    "brewed": 2,
+    "coins_earned": 1297,
+    "exploded": 1,
+    "games": 2,
+    "golden": 0,
+    "play_time": 1.7833334263414145,
+    "served": 12
+  },
+  "upgrades": {
+    "capacity": 1,
+    "charm": 0,
+    "hourglass": 1,
+    "life": 0,
+    "patience": 0,
+    "ward": 0,
+    "wealth": 0
+  },
+  "version": 3
+}

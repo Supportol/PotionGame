@@ -12,7 +12,7 @@
 namespace diner {
 
 inline constexpr Color textColor{242, 233, 213, 255};
-inline constexpr Color muted{177, 162, 194, 255};
+inline constexpr Color muted{212, 201, 225, 255};
 inline constexpr Color gold{240, 199, 92, 255};
 inline constexpr Color good{115, 214, 133, 255};
 inline constexpr Color bad{235, 96, 112, 255};
