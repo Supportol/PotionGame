@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+  <defs>
+    <linearGradient id="tail" x2="1" y2="1">
+      <stop stop-color="#7ec3ac"/><stop offset="1" stop-color="#376d85"/>
+    </linearGradient>
+    <linearGradient id="hair" x2="1" y2="1">
+      <stop stop-color="#906c9d"/><stop offset="1" stop-color="#513955"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="256" cy="585" rx="148" ry="18" fill="#171426" opacity=".25"/>
+  <g stroke="#30243e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M254 107Q347 103 356 226Q350 287 384 337Q411 385 375 416Q345 444 303 401L188 407Q130 408 127 359Q147 322 149 278Q140 110 254 107Z" fill="url(#hair)"/>
+    <path d="M207 399Q173 466 200 528Q230 591 313 573Q360 566 385 522Q431 520 456 479Q413 481 388 492Q400 450 373 428Q360 456 365 494Q337 545 288 528Q256 516 278 476L305 408Z" fill="url(#tail)"/>
+    <path d="M384 509Q418 500 441 486M381 493Q383 464 375 443M224 490Q218 511 232 532" fill="none" stroke="#a2d6c8" stroke-width="5"/>
+    <path d="M193 313Q151 348 157 414L193 425L198 455Q247 477 309 447L308 426L349 414Q349 349 316 318Z" fill="#6a638e"/>
+    <path d="M212 315Q248 353 289 315L298 430Q255 454 208 433Z" fill="#9bd2cb" stroke-width="6"/>
+    <path d="M196 444Q251 465 309 440" fill="none" stroke="#e8bd82" stroke-width="6"/>
+    <path d="M178 410Q192 438 224 419M328 412Q358 427 367 390" fill="none" stroke="#eeb5a4" stroke-width="20"/>
+    <path d="M181 215L147 212L174 249M325 215L359 212L332 249" fill="#82babe" stroke-width="6"/>
+    <ellipse cx="253" cy="223" rx="80" ry="91" fill="#f2c3ac" stroke-width="7"/>
+    <path d="M174 216Q168 124 246 115Q329 106 340 208Q306 196 277 153Q246 188 174 216Z" fill="url(#hair)" stroke-width="7"/>
+    <path d="M197 222Q215 205 232 220M274 220Q291 205 309 220" fill="none" stroke-width="6"/>
+    <path d="M238 270Q252 280 269 268" fill="none" stroke="#914e66" stroke-width="6"/>
+    <path d="M245 359Q254 350 264 359L270 370L254 386L238 370Z" fill="#efd9a2" stroke="#615377" stroke-width="4"/>
+    <path d="M306 148L307 128L323 141L328 121L339 139L355 132L351 154Q334 174 313 165Z" fill="#e8ba80" stroke-width="5"/>
+  </g>
+  <g fill="#45304e"><ellipse cx="215" cy="231" rx="9" ry="13"/><ellipse cx="291" cy="231" rx="9" ry="13"/></g>
+  <g fill="#fff6e3"><circle cx="218" cy="227" r="3"/><circle cx="294" cy="227" r="3"/><circle cx="332" cy="149" r="7"/></g>
+  <path d="M200 258L214 255M289 255L303 258" stroke="#dd8e91" stroke-width="7" opacity=".62" stroke-linecap="round"/>
+  <path d="M227 477Q238 492 249 477M237 503Q249 517 260 503M285 545Q299 556 308 544" fill="none" stroke="#86c4b9" stroke-width="5" stroke-linecap="round"/>
+  <g fill="none" stroke="#bce9e2" stroke-width="4" opacity=".78"><circle cx="102" cy="273" r="10"/><circle cx="115" cy="246" r="5"/><circle cx="398" cy="204" r="9"/><circle cx="415" cy="182" r="5"/></g>
+</svg>

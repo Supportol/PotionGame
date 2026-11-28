@@ -204,6 +204,10 @@ void View::shield(Vector2 p, float s, Color color) const {
 }
 
 void View::ingredient(int i, Vector2 p, float s, Color background, float alpha) const {
+    if (art_.ingredientIcons[i].id) {
+        imageFit(art_.ingredientIcons[i], p, 48 * s, 48 * s, Fade(WHITE, alpha));
+        return;
+    }
     const Color c = Fade(ingredients[i].color, alpha);
     const Color light = Fade(mix(ingredients[i].color, WHITE, .65f), alpha);
     const auto at = [p, s](float x, float y) { return Vector2{p.x + x * s, p.y + y * s}; };
@@ -274,8 +278,9 @@ void View::bottle(int index, Vector2 p, float s, float alpha, bool lit) const {
     const Color color = index >= 0 ? potions[index].color : Color{128, 131, 155, 255};
     if (lit && index >= 0)
         glow(p, 142 * s, 122 * s, color, alpha * (.35f + .06f * std::sin(g_.clock * 4)));
-    if (index >= 0 && art_.bottles[index].id) {
-        imageFit(art_.bottles[index], p, 82 * s, 88 * s, Fade(WHITE, alpha));
+    const auto texture = index >= 0 ? art_.bottles[index] : art_.emptyBottle;
+    if (texture.id) {
+        imageFit(texture, p, 82 * s, 88 * s, Fade(WHITE, alpha));
         return;
     }
     const bool full = index >= 0;
@@ -385,27 +390,36 @@ void View::cauldron(Vector2 at, float s, const Cauldron& pot, float t) const {
         DrawCircleV(p(-65 + i * 32.5f, 36 + std::sin(i * .78f) * 13), 2.9f * s, {107, 115, 145, 255});
     ellipse(p(0, -48), 87 * s, 22.5f * s, {28, 30, 47, 255});
     ellipse(p(0, -51), 81 * s, 18 * s, {100, 109, 143, 255});
-    ellipse(p(0, -51), 71 * s, 14.5f * s, mix(liquid, ink, .16f));
-    for (int i = 0; i < 3; ++i)
-        ellipse(p((i - 1) * 24.f, -52 + std::sin(t * 2.9f + i * 1.8f) * 22.0f), (38 - i * 5) * s, 4 * s,
-                Fade(mix(liquid, WHITE, .48f), .22f - i * .032f));
+    constexpr float surfaceWidth = 71, surfaceHeight = 14.5f;
+    const auto surface = [&](float x, float y) { return p(x * surfaceWidth, -51 + y * surfaceHeight); };
+    ellipse(surface(0, 0), surfaceWidth * s, surfaceHeight * s, mix(liquid, ink, .16f));
+    // Keep each effect's center and its extent within the liquid ellipse.
+    const float animatedTime = t * g_.motion();
+    for (int i = 0; i < 3; ++i) {
+        const float y = std::sin(animatedTime * 2.9f + i * 1.8f) * .32f;
+        ellipse(surface((i - 1) * .20f, y), (31 - i * 4) * s, 2.4f * s,
+                Fade(mix(liquid, WHITE, .48f), (active ? .20f : .11f) - i * .026f));
+    }
     if (pot.splash > 0) {
         const float remaining = unit(pot.splash / .35f);
         const float alpha = remaining * remaining;
-        ellipseLine(p(0, -51), (72 - 52 * remaining) * s, (16 - 10 * remaining) * s, Fade(mix(pot.splashColor, WHITE, .45f), alpha));
-        glow(p(0, -56), 170 * s, 75 * s, pot.splashColor, .55f * alpha);
+        const float radius = std::lerp(.90f, .23f, remaining);
+        ellipseLine(surface(0, 0), radius * surfaceWidth * s, radius * surfaceHeight * s,
+                    Fade(mix(pot.splashColor, WHITE, .45f), alpha));
     }
     if (heat > 0) {
         DrawRing(p(0, 4), 107 * s, 110 * s, -90, -90 + heat * 360, 48, Fade(gold, .90f));
-        for (int orbit = 0; orbit < g_.save.settings.particles; ++orbit) {
-            const float phase = t * (4.5f + orbit) + orbit * 3.14f;
-            Vector2 points[16];
-            for (int j = 0; j < 16; ++j) {
-                const float angle = phase - j * .13f;
-                points[j] = p(std::cos(angle) * (83 + orbit * 17), -54 - orbit * 24 + std::sin(angle) * 14);
-            }
-            DrawLineStrip(points, 16, Fade(gold, .47f + heat * .4f));
-            DrawCircleV(points[0], s * (2.4f + heat * 2), textColor);
+    }
+    if ((active || pot.splash > 0) && g_.motion() > 0) {
+        const int bubbles = g_.save.settings.particles * (heat > 0 ? 4 : 2);
+        for (int i = 0; i < bubbles; ++i) {
+            const float phase = t * (1.65f + .19f * (i % 3)) + i * .618f;
+            const float age = phase - std::floor(phase);
+            const float x = .61f * std::sin(i * 2.4f + age * .42f);
+            const float y = std::lerp(.32f, -.32f, age);
+            const float opacity = std::sin(age * tau / 2) * (.26f + heat * .34f);
+            const float radius = (1.4f + 1.4f * age + heat) * s;
+            DrawCircleLinesV(surface(x, y), radius, Fade(mix(liquid, WHITE, .80f), opacity));
         }
     }
     if (pot.boom > 0)
@@ -509,10 +523,6 @@ void View::effects() const {
             break;
         case EffectKind::Snow:
             DrawCircleV(e.pos, e.size * .49f, c);
-            break;
-        case EffectKind::Bubble:
-            DrawCircleV(e.pos, e.size, Fade(e.color, t * .24f));
-            DrawCircleLinesV(e.pos, e.size, Fade(WHITE, t * .57f));
             break;
         case EffectKind::Coin:
             coin(e.pos, 9, .25f + .75f * std::abs(std::sin(e.age * 10 + e.spin)));

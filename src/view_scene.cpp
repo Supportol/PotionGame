@@ -80,6 +80,10 @@ void View::setup() {
 
 void View::clientCard(const Client& client, float exit) {
     Rectangle rect = g_.guestRect(client);
+    const float extraHeight = rect.height - clientSlot(client.slot).height;
+    // Keep the order queue and the patience bar anchored to the card's bottom.
+    rect.y += extraHeight;
+    rect.height -= extraHeight;
     const float motion = g_.motion();
     const float arrive = std::lerp(1.f, easeBack(client.age / .5f), motion);
     const float enter = easeOut(client.age / .20f);
@@ -105,15 +109,16 @@ void View::clientCard(const Client& client, float exit) {
     if (client.highlight > .03f)
         glow(at, rect.width * 1.75f, rect.height * 1.7f, gold, client.highlight * .45f * fade);
     glow(at, rect.width * 1.64f, rect.height * 1.48f, good, client.reaction * .51f * fade);
-    panel(rect, base, edge, fade);
+    panel({rect.x, rect.y - extraHeight, rect.width, rect.height + extraHeight}, base, edge, fade);
     const auto& order = potions[client.desired()];
     glow({at.x, rect.y + 88}, 247, 153, order.color, fade * (.18f + .16f * client.highlight));
-    const auto title = client.boss ? (client.bossArt >= 0 ? std::string_view(art_.bosses[client.bossArt].name) : "Дракон") :
+    const auto title = client.boss ? std::string_view(art_.bosses[client.bossArt].name) :
                        client.golden ? "ЗОЛОТОЙ КЛИЕНТ" : species[client.species].label;
-    label(title, at.x, rect.y + 20, 18, Fade((client.golden || client.boss) ? gold : textColor, fade),
+    label(title, at.x, rect.y + 20 - extraHeight, 18, Fade((client.golden || client.boss) ? gold : textColor, fade),
           Align::Center, true, false, rect.width - 24);
-    const float lift = std::sin(client.reaction * 3.1416f) * 16 * motion;
-    portrait(client.species, {at.x, rect.y + 83 - lift}, (client.boss ? 96.f : 112.f) * std::clamp(arrive, .01f, 1.12f),
+    const float lift = std::sin(client.reaction * 3.1416f) * (client.boss ? 8.f : 16.f) * motion;
+    portrait(client.species, {at.x, rect.y + (client.boss ? 52.f : 83.f) - lift},
+             (client.boss ? 132.f : 112.f) * std::clamp(arrive, .01f, 1.12f),
              t * 2.2f + client.phase, fade, client.bossArt);
     if (client.served) {
         constexpr std::array thanks{"Спасибо! Было вкусно!", "Великолепно!", "То, что нужно!", "Ммм, магия!", "Вы волшебник!"};
@@ -124,17 +129,27 @@ void View::clientCard(const Client& client, float exit) {
         }
         return;
     }
+    const auto recipeHint = [&](float x, float y, float scale) {
+        constexpr float spacing = 32;
+        const float left = x - (static_cast<float>(order.recipe.size()) - 1) * spacing / 2;
+        for (int i = 0; i < static_cast<int>(order.recipe.size()); ++i)
+            ingredient(order.recipe[i], {left + i * spacing, y}, scale, base, fade);
+    };
     if (client.boss) {
+        const bool hints = g_.save.settings.hints;
+        const float queueY = rect.y + (hints ? 132.f : 145.f);
         const float left = at.x - (static_cast<float>(client.orders.size()) - 1) * 22;
         for (int i = 0; i < static_cast<int>(client.orders.size()); ++i) {
             const bool selected = i == static_cast<int>(client.order);
-            const Vector2 icon{left + i * 44, rect.y + 152};
+            const Vector2 icon{left + i * 44, queueY};
             if (selected)
-                DrawCircleLinesV(icon, 22 + 3 * client.reaction * motion, Fade(gold, fade));
-            bottle(client.orders[i], icon, .43f, fade * (i < static_cast<int>(client.order) ? .34f : 1.f), selected);
+                DrawCircleLinesV(icon, 17 + 2 * client.reaction * motion, Fade(gold, fade));
+            bottle(client.orders[i], icon, .37f, fade * (i < static_cast<int>(client.order) ? .34f : 1.f), selected);
         }
-        label(client.highlight > .64f ? "Отдать зелье" : order.shortName, at.x, rect.y + 183, 16,
+        label(client.highlight > .64f ? "Отдать зелье" : order.shortName, at.x, rect.y + (hints ? 162.f : 181.f), 16,
               Fade(client.highlight > .64f ? gold : textColor, fade), Align::Center, true, false, rect.width - 24);
+        if (hints)
+            recipeHint(at.x, rect.y + 185, .55f);
     } else {
         bottle(client.desired(), {rect.x + 52, rect.y + 158}, .65f, fade);
         label(order.shortName, at.x + 21, rect.y + 143, 20, Fade(textColor, fade),
@@ -142,9 +157,7 @@ void View::clientCard(const Client& client, float exit) {
         if (client.highlight > .58f) {
             label("Отдать!", at.x + 21, rect.y + 172, 16, Fade(gold, fade), Align::Center, true);
         } else if (g_.save.settings.hints) {
-            const float left = at.x + 21 - (static_cast<float>(order.recipe.size()) - 1) * 16;
-            for (int i = 0; i < static_cast<int>(order.recipe.size()); ++i)
-                ingredient(order.recipe[i], {left + i * 32, rect.y + 174}, .47f, base, fade);
+            recipeHint(at.x + 21, rect.y + 174, .47f);
         }
     }
     const float r = unit(client.visiblePatience * (1 - exit));

@@ -86,14 +86,20 @@ void simulation(const fs::path& saveFile) {
     require(game.cauldron.ready == -1 && game.cauldron.boom > 0 && game.save.stats.exploded == 1, "Invalid recipe did not explode");
     game.clearClients();
     game.spawn(true);
+    require(game.clients.empty(), "A boss spawned without a custom portrait");
+    game.bossArtCount = 2;
+    const auto dragonCount = game.save.collection[dragonIndex];
+    game.spawn(true);
     auto& boss = game.clients[0];
     const int bossSlot = boss.slot;
-    require(boss.orders.size() >= 3, "Boss did not receive a multi-potion order");
+    require(boss.boss && boss.bossArt >= 0 && boss.bossArt < game.bossArtCount && boss.orders.size() >= 3,
+            "Boss is missing its custom portrait or multi-potion order");
     for (const auto potion : boss.orders) {
         game.carried = potion;
         game.serve(bossSlot);
     }
     require(boss.served && game.save.stats.bosses == 1 && game.run.served == 2, "Boss completion or payout failed");
+    require(game.save.collection[dragonIndex] == dragonCount, "A custom boss counted as a dragon in the album");
     game.save.knownIngredients[dustIndex] = false;
     game.clearClients();
     game.spawn(true);
@@ -104,6 +110,18 @@ void simulation(const fs::path& saveFile) {
         game.serve(newBoss);
     }
     require(game.save.knownIngredients[dustIndex], "Boss did not grant stardust");
+    bool dragonVisited = false;
+    for (int attempt = 0; attempt < 200 && !dragonVisited; ++attempt) {
+        game.clearClients();
+        game.spawn(false);
+        const auto& visitor = game.clients.front();
+        if (visitor.species == dragonIndex) {
+            require(!visitor.boss && visitor.bossArt == -1 && visitor.orders.size() == 1,
+                    "Dragon did not behave as a regular visitor");
+            dragonVisited = true;
+        }
+    }
+    require(dragonVisited, "Dragon is missing from the regular visitor rotation");
     game.save.levels[6] = 1;
     game.useSkill();
     require(game.freeze > 0 && game.cooldown > 0, "Hourglass did not freeze the room");
@@ -161,6 +179,86 @@ void frameTiming(const fs::path& saveFile) {
     require(slow.pauseMix < .01f && slow.exits.empty() && !slow.potionMotion, "Transient art did not expire after resume");
 }
 
+void upgradeAndExpiry(const fs::path& saveFile) {
+    Game game(saveFile, 724);
+    game.mode = 0;
+    game.difficulty = 2;
+    game.save.levels = {2, 5, 5, 4, 3, 2, 3};
+    game.bossArtCount = 1;
+    game.start();
+    require(game.capacity() == 5 && game.lives == 5 && game.shields == 2,
+            "Combined upgrades were not applied at shift start");
+    for (int i = 0; i < 3; ++i) {
+        game.clearClients();
+        game.spawn(false);
+        const auto wanted = game.clients.front().desired();
+        game.carried = wanted;
+        game.serve(game.clients.front().slot);
+    }
+    require(game.combo == 3, "Three successful orders did not build a combo");
+    game.clearClients();
+    game.spawn(true);
+    auto& boss = game.clients.front();
+    const auto bossSlot = boss.slot;
+    game.carried = boss.desired();
+    game.serve(bossSlot);
+    require(boss.order == 1 && game.combo == 3, "First boss item completed or reset the combo");
+    boss.patience = .025f;
+    game.useSkill();
+    ticks(game, 6);
+    require(boss.patience == .025f && game.shields == 2 && game.freeze > 0,
+            "Hourglass did not protect an expiring boss");
+    game.freeze = 0;
+    ticks(game, 6);
+    require(game.shields == 1 && game.lives == 5 && game.combo == 0 &&
+            std::ranges::none_of(game.clients, &Client::boss),
+            "Boss expiry did not consume one ward and reset the combo");
+    game.clearClients();
+    game.spawn(false);
+    game.clients.front().patience = .01f;
+    ticks(game, 2);
+    require(game.shields == 0 && game.lives == 5, "Second ward charge did not absorb expiry");
+    game.clearClients();
+    game.spawn(true);
+    game.clients.front().patience = .01f;
+    ticks(game, 2);
+    require(game.lives == 3, "Unshielded boss expiry did not cost two lives");
+}
+
+void longShift(const fs::path& saveFile) {
+    Game normal(saveFile, 955), reduced(saveFile, 955);
+    reduced.save.settings.reducedMotion = true;
+    reduced.save.settings.particles = 0;
+    for (auto* game : {&normal, &reduced}) {
+        game->mode = 2;
+        game->bossArtCount = 2;
+        game->save.levels[6] = 3;
+        game->start();
+    }
+    constexpr int duration = 20 * 60;
+    for (int second = 0; second < duration; ++second) {
+        for (auto* game : {&normal, &reduced}) {
+            if (second % 45 == 0)
+                game->useSkill();
+            if (second % 60 >= 16) {
+                const auto next = std::ranges::find_if(game->clients, [](const Client& c) { return !c.served; });
+                if (next != game->clients.end()) {
+                    game->carried = next->desired();
+                    game->serve(next->slot);
+                }
+            }
+            for (int frame = 0; frame < 20; ++frame)
+                game->tick(.05f);
+        }
+        require(normal.score == reduced.score && normal.combo == reduced.combo &&
+                normal.lives == reduced.lives && normal.clients.size() == reduced.clients.size(),
+                "Reduced motion changed long-shift simulation");
+    }
+    require(std::abs(reduced.elapsed - duration) < 1 && reduced.run.served > 20 &&
+            reduced.save.stats.bosses > 0 && reduced.save.coins == normal.save.coins,
+            "Long shift did not cover guest and boss orders");
+}
+
 void graphics(const fs::path& project, const fs::path& build, const fs::path& saveFile) {
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -172,8 +270,16 @@ void graphics(const fs::path& project, const fs::path& build, const fs::path& sa
         Art art(build / "standalone-test");
         require(art.menu.id && art.font.texture.id && GetGlyphIndex(art.font, 0x0410) != GetGlyphIndex(art.font, '?'),
                 "Standalone menu image or Cyrillic font is missing");
-        require(std::ranges::count_if(art.portraits, [](auto texture) { return texture.id != 0; }) == 6, "Embedded guest portraits are missing");
-        require(std::ranges::count_if(art.bottles, [](auto texture) { return texture.id != 0; }) == 6, "Embedded bottle images are missing");
+        require(art.portraits.size() == species.size() &&
+                std::ranges::all_of(art.portraits, [](auto texture) { return texture.id != 0; }),
+                "Embedded guest portraits are missing");
+        require(art.ingredientIcons.size() == ingredients.size() &&
+                std::ranges::all_of(art.ingredientIcons, [](auto texture) { return texture.id != 0; }),
+                "Embedded ingredient images are missing");
+        require(art.bottles.size() == potions.size() &&
+                std::ranges::all_of(art.bottles, [](auto texture) { return texture.id != 0; }),
+                "Embedded bottle images are missing");
+        require(art.emptyBottle.id != 0, "Embedded empty bottle image is missing");
         {
             Art localArt(project);
             require(std::ranges::equal(art.bosses, localArt.bosses, {}, &BossArt::name, &BossArt::name),
@@ -193,6 +299,11 @@ void graphics(const fs::path& project, const fs::path& build, const fs::path& sa
         for (int i = 0; i < 3; ++i)
             game.spawn(false);
         game.spawn(true);
+        require(game.clients.size() == 4 && game.clients.back().boss, "Boss hint render needs a boss");
+        game.save.settings.hints = true;
+        auto& bossPreview = game.clients.back();
+        bossPreview.order = 1;
+        bossPreview.orders[bossPreview.order] = static_cast<int>(potions.size()) - 1; // Four ingredients.
         ticks(game, 34);
         game.bannerTime = game.flash = 0;
         game.addIngredient(0);
@@ -201,38 +312,55 @@ void graphics(const fs::path& project, const fs::path& build, const fs::path& sa
         ticks(game, 17);
         game.messageTime = 0;
         const auto brewEffects = game.effects;
+        for (std::size_t i = 0; i < species.size(); ++i)
+            game.save.collection[i] = i % 2 ? static_cast<Amount>(i + 1) : 0;
         for (const auto [w, h] : {std::pair{1920, 1080}, std::pair{1440, 900}}) {
             const auto canvas = fitCanvas(w, h);
             const auto p = canvas.design({canvas.offset.x + 1150 * canvas.scale, canvas.offset.y + 870 * canvas.scale});
             require(contains(tray, p) && std::abs(p.x - 1150) < .01f, "Mouse hit mapping or aspect ratio is wrong");
             auto target = LoadRenderTexture(w, h);
             require(target.id != 0, "Render target allocation failed");
-            for (auto screen : {Screen::Menu, Screen::Setup, Screen::Playing, Screen::Pause, Screen::GameOver,
-                                Screen::Shop, Screen::Book, Screen::Settings, Screen::Help}) {
-                game.screen = screen;
-                game.fade = 0;
-                game.age = 1;
-                game.pauseMix = screen == Screen::Pause ? 1.f : 0.f;
-                game.endMix = screen == Screen::GameOver ? 1.f : 0.f;
-                game.effects = screen == Screen::Playing || screen == Screen::Pause || screen == Screen::GameOver ?
-                               brewEffects : std::vector<Effect>{};
-                BeginTextureMode(target);
-                ClearBackground({15, 11, 24, 255});
-                BeginMode2D({canvas.offset, {}, 0, canvas.scale});
-                view.draw(1.f / 60);
-                EndMode2D();
-                EndTextureMode();
-                if (screen == Screen::Playing || screen == Screen::Menu || screen == Screen::Settings) {
+            struct Frame { Screen screen; const char* name; int tab = 0; bool admin = false; };
+            constexpr Frame frames[]{
+                {Screen::Menu, "menu"}, {Screen::Setup, "setup"}, {Screen::Playing, "game"},
+                {Screen::Pause, "pause"}, {Screen::GameOver, "results"}, {Screen::Shop, "shop"},
+                {Screen::Book, "book"}, {Screen::Book, "ingredients", 1}, {Screen::Book, "album", 2},
+                {Screen::Book, "stats", 3}, {Screen::Settings, "settings"},
+                {Screen::Help, "help"}, {Screen::Playing, "admin", 0, true},
+            };
+            for (const bool reduced : {false, true}) {
+                game.save.settings.reducedMotion = reduced;
+                game.display = w == 1920 ? 3 : 4;
+                for (auto [screen, name, tab, admin] : frames) {
+                    game.screen = screen;
+                    game.admin = admin;
+                    game.adminMix = admin ? 1.f : 0.f;
+                    game.bookTab = tab;
+                    game.fade = 0;
+                    game.age = 1;
+                    game.pauseMix = screen == Screen::Pause ? 1.f : 0.f;
+                    game.endMix = screen == Screen::GameOver ? 1.f : 0.f;
+                    game.effects = screen == Screen::Playing || screen == Screen::Pause || screen == Screen::GameOver ?
+                                   brewEffects : std::vector<Effect>{};
+                    BeginTextureMode(target);
+                    ClearBackground({15, 11, 24, 255});
+                    BeginMode2D({canvas.offset, {}, 0, canvas.scale});
+                    view.draw(1.f / 60);
+                    EndMode2D();
+                    EndTextureMode();
                     auto image = LoadImageFromTexture(target.texture);
-                    ImageFlipVertical(&image);
                     require(image.width == w && image.height == h && image.data != nullptr, "Wrong render size");
-                    const char* name = screen == Screen::Playing ? "game-" : screen == Screen::Menu ? "menu-" : "settings-";
-                    const auto path = (build / (std::string(name) + std::to_string(w) + ".png")).string();
+                    ImageFlipVertical(&image);
+                    const auto path = (build / (std::string(name) + (reduced ? "-reduced-" : "-") +
+                                                std::to_string(w) + ".png")).string();
                     const bool ok = ExportImage(image, path.c_str());
                     UnloadImage(image);
                     require(ok, "Cannot save the frame for visual QA");
                 }
             }
+            game.admin = false;
+            game.adminMix = 0;
+            game.save.settings.reducedMotion = false;
             game.screen = Screen::Playing;
             game.pauseMix = .36f;
             game.carried = 0;
@@ -266,6 +394,8 @@ int main(int argc, char** argv) {
         old.close();
         simulation(file);
         frameTiming(file);
+        upgradeAndExpiry(file);
+        longShift(file);
         graphics(project, build, file);
         std::cout << "Catalog, purchase, brew, pause, serve, boss, stardust, save, frame timing and both layouts passed.\n";
         return 0;

@@ -3,7 +3,6 @@
 #include "game.hpp"
 
 #include <filesystem>
-#include <map>
 #include <span>
 
 namespace diner {
@@ -20,10 +19,10 @@ public:
     Art(const Art&) = delete;
     Art& operator=(const Art&) = delete;
 
-    Texture2D menu{}, glow{};
+    Texture2D menu{}, glow{}, emptyBottle{};
     Font font{}, bold{};
     std::vector<BossArt> bosses;
-    std::vector<Texture2D> portraits, bottles;
+    std::vector<Texture2D> portraits, ingredientIcons, bottles;
 
 private:
     std::vector<Texture2D> loaded_;
@@ -31,6 +30,7 @@ private:
     Texture2D loadAsset(const std::filesystem::path& folder, std::string_view path);
     Texture2D loadEmbedded(std::string_view path);
     Texture2D loadImage(std::string extension, std::span<const unsigned char> bytes);
+    Texture2D loadItem(const std::filesystem::path& folder, std::string_view kind, std::string_view id);
 };
 
 class Audio {

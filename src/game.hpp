@@ -24,7 +24,7 @@ inline constexpr Rectangle tray{1060, 775, 180, 190};
 
 enum class Screen { Menu, Setup, Playing, Pause, Shop, Book, Settings, Help, GameOver };
 enum class Shop { Upgrades, Ingredients, Potions };
-enum class EffectKind { Spark, Star, Bubble, Smoke, Ring, Coin, Heart, Confetti, Snow };
+enum class EffectKind { Spark, Star, Smoke, Ring, Coin, Heart, Confetti, Snow };
 enum class KitchenControl { Brew, Clear, Skill, Tray, Count };
 enum class SoundCue { Click, Tick, Pop, Splash, Whoosh, Brew, Ready, Boom, Coin, Serve, Lose, Combo,
                       Boss, Gold, GameOver, Buy, Error, Hourglass, Shield, Count };

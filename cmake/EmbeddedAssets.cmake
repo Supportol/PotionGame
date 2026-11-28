@@ -6,7 +6,8 @@ file(GLOB asset_files RELATIVE "${asset_root}" CONFIGURE_DEPENDS
     "${asset_root}/boss/*.jpeg" "${asset_root}/boss/*.webp"
     "${asset_root}/preview_v2/menus/main_tavern.png"
     "${asset_root}/preview_v2/clients/*.png"
-    "${asset_root}/preview_v2/potions/*.png"
+    "${asset_root}/items/ingredients/*.png"
+    "${asset_root}/items/potions/*.png"
     "${asset_root}/music/menu.mp3" "${asset_root}/music/game.mp3" "${asset_root}/music/shop.mp3")
 
 set(resource_id 1000)

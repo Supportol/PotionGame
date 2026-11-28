@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+  <defs>
+    <linearGradient id="wisps" x2=".65" y2="1">
+      <stop stop-color="#e3f6f3"/><stop offset=".56" stop-color="#a9dce8"/><stop offset="1" stop-color="#8496c8"/>
+    </linearGradient>
+    <linearGradient id="cape" x2="1" y2="1">
+      <stop stop-color="#887faa"/><stop offset="1" stop-color="#4b435f"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="256" cy="585" rx="128" ry="16" fill="#171426" opacity=".20"/>
+  <g stroke="#2c2742" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M251 104Q301 77 306 130Q361 150 367 225Q372 273 348 315Q369 347 389 351Q411 355 423 328Q435 385 386 407Q367 415 349 405Q361 464 317 499Q275 542 332 563Q251 586 217 545Q198 524 209 493Q160 510 131 472Q169 462 172 420Q117 428 105 375Q137 392 157 354Q166 333 178 311Q151 278 148 237Q143 150 202 124Q226 112 251 104Z" fill="url(#wisps)"/>
+    <path d="M178 310Q256 343 348 313L363 350Q316 393 256 369Q191 390 159 351Z" fill="url(#cape)"/>
+    <path d="M183 350Q207 364 230 355M282 355Q311 364 335 348" fill="none" stroke="#b1a3c8" stroke-width="5"/>
+    <path d="M260 336Q245 350 257 362Q265 371 279 360Q270 381 250 374Q230 366 235 351Q240 340 260 336Z" fill="#f8cf83" stroke="#62516d" stroke-width="4"/>
+    <path d="M177 224Q189 162 238 149Q265 144 282 126" fill="none" stroke="#f4fff8" stroke-width="8" opacity=".64"/>
+    <path d="M197 231Q216 215 232 230M277 230Q293 215 313 229" fill="none" stroke-width="6"/>
+    <path d="M242 274Q255 284 271 272" fill="none" stroke="#68577e" stroke-width="6"/>
+  </g>
+  <g fill="#382c4a"><ellipse cx="216" cy="244" rx="9" ry="13"/><ellipse cx="294" cy="244" rx="9" ry="13"/></g>
+  <g fill="#fffdf0"><circle cx="219" cy="239" r="3"/><circle cx="297" cy="239" r="3"/></g>
+  <g fill="#e8a6c8" opacity=".53"><ellipse cx="195" cy="265" rx="15" ry="8"/><ellipse cx="315" cy="265" rx="15" ry="8"/></g>
+  <path d="M183 417Q195 399 195 384M233 514Q235 489 257 473M294 469Q313 448 315 428" fill="none" stroke="#e5faf5" stroke-width="7" stroke-linecap="round" opacity=".52"/>
+  <path d="M111 199L115 209L125 213L115 217L111 227L107 217L97 213L107 209ZM393 259L396 266L403 269L396 272L393 279L390 272L383 269L390 266Z" fill="#fff0b4" opacity=".8"/>
+</svg>

@@ -143,7 +143,17 @@ Texture2D Art::loadImage(std::string extension, std::span<const unsigned char> b
     return texture;
 }
 
-Art::Art(const fs::path& root) : portraits(species.size()), bottles(potions.size()) {
+Texture2D Art::loadItem(const fs::path& folder, std::string_view kind, std::string_view id) {
+    auto texture = loadAsset(folder, "items/" + std::string(kind) + "/" + std::string(id) + ".png");
+    if (texture.id) {
+        GenTextureMipmaps(&texture);
+        SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
+    }
+    return texture;
+}
+
+Art::Art(const fs::path& root)
+    : portraits(species.size()), ingredientIcons(ingredients.size()), bottles(potions.size()) {
     const auto folder = root / "assets";
     for (const auto& file : imagesIn(folder / "menu")) {
         menu = load(file);
@@ -174,18 +184,18 @@ Art::Art(const fs::path& root) : portraits(species.size()), bottles(potions.size
             }
         }
     }
+    // Linear filtering must not sample an opaque bottom row across the transparent top edge.
+    for (const auto& boss : bosses)
+        SetTextureWrap(boss.texture, TEXTURE_WRAP_CLAMP);
     for (std::size_t i = 0; i < species.size(); ++i) {
         if (!species[i].portrait.empty())
             portraits[i] = loadAsset(folder, "preview_v2/clients/" + std::string(species[i].portrait) + ".png");
     }
-    const std::map<std::string_view, std::string_view> art{
-        {"fire", "phoenix_fire"}, {"ice", "glacier_heart"}, {"heal", "verdant_life"},
-        {"moon_glow", "moonlight"}, {"cosmic_soup", "void_cosmos"}, {"wish_essence", "prismatic_wish"}
-    };
-    for (std::size_t i = 0; i < potions.size(); ++i) {
-        if (const auto found = art.find(potions[i].id); found != art.end())
-            bottles[i] = loadAsset(folder, "preview_v2/potions/" + std::string(found->second) + ".png");
-    }
+    for (std::size_t i = 0; i < ingredients.size(); ++i)
+        ingredientIcons[i] = loadItem(folder, "ingredients", ingredients[i].id);
+    for (std::size_t i = 0; i < potions.size(); ++i)
+        bottles[i] = loadItem(folder, "potions", potions[i].id);
+    emptyBottle = loadItem(folder, "potions", "empty");
     auto radial = GenImageGradientRadial(128, 128, 0, WHITE, BLANK);
     glow = LoadTextureFromImage(radial);
     UnloadImage(radial);

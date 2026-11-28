@@ -40,6 +40,11 @@ Rectangle ingredientSlot(int index) { return {25.f + 110.f * (index % 5), 767.5f
 
 Rectangle Game::guestRect(const Client& client) const {
     auto rect = clientSlot(client.slot);
+    if (client.boss) {
+        constexpr float portraitSpace = 64;
+        rect.y -= portraitSpace;
+        rect.height += portraitSpace;
+    }
     rect.y += (1 - easeBack(client.age / .5f)) * 64 * motion();
     return rect;
 }
@@ -267,9 +272,6 @@ void Game::updateEffects(float dt) {
             continue;
         cauldron.splash = .35f;
         cauldron.splashColor = ingredients[flight.ingredient].color;
-        burst(EffectKind::Bubble, flight.to, cauldron.splashColor, 9, 108, -90, .45f);
-        burst(EffectKind::Spark, flight.to, mix(cauldron.splashColor, WHITE, .5f), 6, 185, 220, .33f);
-        ring(flight.to, cauldron.splashColor, .28f, .27f);
         cue(SoundCue::Splash, .62f, 1.f + .06f * static_cast<float>(cauldron.contents.size()));
     }
     std::erase_if(flights, [](const Flight& flight) { return flight.age >= Flight::duration; });
@@ -362,11 +364,6 @@ void Game::updatePlaying(float dt) {
     const Color target = cauldron.liquid();
     for (int i = 0; i < 3; ++i)
         cauldron.tint[i] = toward(cauldron.tint[i], std::array<float, 3>{float(target.r), float(target.g), float(target.b)}[i], 14, dt);
-    if ((!cauldron.contents.empty() || cauldron.brew > 0) && visualRand(0, 1) < dt * (cauldron.brew > 0 ? 26 : 9)) {
-        burst(EffectKind::Bubble, {mouth.x + visualRand(-55, 55), mouth.y - 4}, target, 1, 21, -80, .65f);
-        if (cauldron.brew > 0)
-            burst(EffectKind::Star, mouth, mix(target, WHITE, .48f), 1, 68, -70, .45f);
-    }
     if (cauldron.ready >= 0) {
         cauldron.readyAge += dt;
         if (visualRand(0, 1) < dt * 7)
@@ -395,7 +392,7 @@ void Game::updatePlaying(float dt) {
             nextSpawn_ = .4f;
         }
     }
-    if (score >= nextBoss && clients.size() < 4 && std::ranges::none_of(clients, &Client::boss)) {
+    if (bossArtCount > 0 && score >= nextBoss && clients.size() < 4 && std::ranges::none_of(clients, &Client::boss)) {
         spawn(true);
         nextBoss += 600;
     }
@@ -465,6 +462,10 @@ float Game::patience(int potion, bool boss) const {
 }
 
 void Game::spawn(bool boss) {
+    if (boss && bossArtCount <= 0) {
+        note("Добавьте портрет босса в assets/boss.", 4);
+        return;
+    }
     std::vector<int> free;
     for (int i = 0; i < 4; ++i) {
         if (std::ranges::none_of(clients, [i](const Client& c) { return c.slot == i; }))
@@ -472,9 +473,7 @@ void Game::spawn(bool boss) {
     }
     if (free.empty())
         return;
-    int guest = boss ? dragonIndex : random(0, static_cast<int>(species.size()) - 2);
-    if (!boss && guest >= dragonIndex)
-        ++guest;
+    const int guest = boss ? -1 : random(0, static_cast<int>(species.size()) - 1);
     const bool golden = !boss && score >= 120 && std::ranges::none_of(clients, &Client::golden) && rand(0, 1) < .07f;
     std::vector<int> orders;
     const int total = boss ? random(3, 5) : 1;
@@ -492,7 +491,7 @@ void Game::spawn(bool boss) {
     if (golden)
         patienceTime = std::max(5.f, patienceTime * .75f);
     const int slot = free[random(0, static_cast<int>(free.size()) - 1)];
-    const int art = boss && bossArtCount > 0 ? random(0, bossArtCount - 1) : -1;
+    const int art = boss ? random(0, bossArtCount - 1) : -1;
     clients.push_back({slot, guest, std::move(orders), patienceTime, patienceTime, visualRand(0, 2 * pi), art, boss, golden});
     clients.back().thanks = std::uniform_int_distribution<int>(0, 4)(visualRng_);
     burst(EffectKind::Smoke, center(clientSlot(slot)), magic, 7, 93, -12, .7f);
@@ -568,10 +567,11 @@ void Game::completeBrew() {
     cauldron.brew = cauldron.readyAge = 0;
     if (cauldron.ready >= 0) {
         const auto& p = potions[cauldron.ready];
+        cauldron.splash = .35f;
+        cauldron.splashColor = p.color;
         potionMotion = PotionMotion{.potion = cauldron.ready, .from = mouth, .to = trayCenter, .returnsToTray = true};
         press(KitchenControl::Tray);
         burst(EffectKind::Star, mouth, mix(p.color, WHITE, .45f), 21, 255, 80, .68f);
-        burst(EffectKind::Bubble, mouth, p.color, 14, 120, -66, .8f);
         ring(mouth, p.color, .63f, .54f);
         ring(trayCenter, p.color, .43f);
         cue(SoundCue::Ready);
@@ -707,7 +707,7 @@ void Game::serve(int slot) {
     save.stats.bestCombo = std::max<Amount>(save.stats.bestCombo, combo);
     if (client.boss)
         ++save.stats.bosses;
-    if (++save.collection[client.species] == 1)
+    else if (++save.collection[client.species] == 1)
         floatText("Новый гость в альбоме!", {point.x, rect.y - 45}, magic, 1.8f, 19);
 
     client.served = true;
