@@ -55,8 +55,10 @@ void View::mainMenu() {
     panel({1450, 1009, 444, 49}, dusk, border, .96f);
     label("Рекорд: " + std::to_string(g_.record()) + "  ·  " + std::string(modes[g_.mode].label) + "/" +
               std::string(difficulties[g_.difficulty].label), 1672, 1034, 19, textColor, Align::Center, true, false, 416);
+#ifndef __ANDROID__
     panel({688, 1021, 544, 42}, dusk, border, .94f);
     label("Enter — играть   ·   F11 — режим экрана", 960, 1042, 19, textColor, Align::Center, true, false, 512);
+#endif
 }
 
 void View::setup() {
@@ -75,7 +77,9 @@ void View::setup() {
     button({750, 863, 420, 100}, "В бой!", Action::Start, 0, true, true,
            std::string(modes[g_.mode].label) + " · " + std::string(difficulties[g_.difficulty].label),
            {100, 71, 147, 255}, 34);
+#ifndef __ANDROID__
     label("Enter — начать   ·   Esc — назад", 960, 1046, 18, muted);
+#endif
 }
 
 void View::clientCard(const Client& client, float exit) {
@@ -224,7 +228,9 @@ void View::play() {
                        .97f + (.10f * k - .10f * press) * motion, fill);
             if (brewing)
                 DrawRectangleRounded(r, .33f, 8, Fade(dusk, .42f));
+#ifndef __ANDROID__
             label(hotkeyLabels.substr(i, 1), r.x + 9, r.y + 14, 13, textColor, Align::Left, true, true);
+#endif
         } else {
             label(item.rare ? "Редкость" : "Закрыто", at.x, at.y - 14, 14, item.rare ? gold : muted,
                   Align::Center, true, false, r.width - 12);
@@ -290,8 +296,13 @@ void View::play() {
     glow(mid(skillButton), 234, 112, ice, .55f * skill.press + .21f * skill.hover);
     panel(skillButton, mix(dusk, {54, 91, 124, 255}, skill.active), mix(border, ice, .62f * std::max(skill.press, skill.hover)));
     hourglass({1154, 1020}, 1, g_.level("hourglass") ? ice : muted, g_.level("hourglass") ? 1 - g_.cooldown / g_.maxCooldown : 0);
+#ifdef __ANDROID__
+    constexpr auto skillLabel = "Готово";
+#else
+    constexpr auto skillLabel = "Пробел";
+#endif
     label(g_.cooldown > 0 ? std::to_string(static_cast<int>(std::ceil(g_.cooldown))) :
-          g_.level("hourglass") ? "Пробел" : "Закрыто", 1210, 1020, 16, textColor, Align::Center, true);
+          g_.level("hourglass") ? skillLabel : "Закрыто", 1210, 1020, 16, textColor, Align::Center, true);
     const auto c = mid(tray);
     const bool ready = g_.cauldron.ready >= 0;
     const auto color = ready ? potions[g_.cauldron.ready].color : muted;

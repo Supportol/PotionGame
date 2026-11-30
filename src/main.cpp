@@ -7,8 +7,30 @@
 #include <cstdio>
 #include <string_view>
 
+#ifdef __ANDROID__
+#include <android_native_app_glue.h>
+extern "C" android_app* GetAndroidApp();
+#endif
+
 namespace diner {
 namespace {
+
+#ifdef __ANDROID__
+// Save before raylib blocks its event loop when the activity goes to the background.
+Game* activeGame = nullptr;
+void (*raylibActivityCommand)(android_app*, int32_t) = nullptr;
+
+void activityCommand(android_app* app, int32_t command) {
+    if (activeGame && (command == APP_CMD_PAUSE || command == APP_CMD_STOP)) {
+        if (activeGame->screen == Screen::Playing || activeGame->screen == Screen::Pause) {
+            activeGame->saveRecord();
+            activeGame->go(Screen::Pause);
+        }
+        activeGame->persist();
+    }
+    raylibActivityCommand(app, command);
+}
+#endif
 
 int wrapped(int index, int step, int count) { return (index + step + count) % count; }
 
@@ -73,6 +95,7 @@ private:
     int renderWidth_ = 0, renderHeight_ = 0;
 };
 
+#ifndef __ANDROID__
 void framePacing(bool vsync) {
     if (vsync)
         SetWindowState(FLAG_VSYNC_HINT);
@@ -81,7 +104,6 @@ void framePacing(bool vsync) {
     // Let the display pace presentation, with a high ceiling when the driver ignores the sync hint.
     SetTargetFPS(vsync ? 480 : 240);
 }
-
 void applyDisplay(Game& game, int index, bool store) {
     if (!configureDisplay(displays[index])) {
         if (!store || !configureDisplay(displays[game.display])) {
@@ -99,6 +121,7 @@ void applyDisplay(Game& game, int index, bool store) {
         game.persist();
     }
 }
+#endif
 
 void admin(Game& g, View& v, int command) {
     switch (command) {
@@ -197,7 +220,11 @@ void uiAction(Game& g, View& v, Hit hit, bool& running) {
     case Action::Fps: s.showFPS = !s.showFPS; g.persist(); break;
     case Action::VSync: s.vsync = !s.vsync; g.persist(); break;
     case Action::Motion: s.reducedMotion = !s.reducedMotion; g.persist(); break;
-    case Action::Display: applyDisplay(g, wrapped(g.display, i, static_cast<int>(displays.size())), true); break;
+    case Action::Display:
+#ifndef __ANDROID__
+        applyDisplay(g, wrapped(g.display, i, static_cast<int>(displays.size())), true);
+#endif
+        break;
     case Action::TestSound: g.cue(SoundCue::Buy); g.note("Проверка звука."); return;
     case Action::ResetSettings: s = {}; v.confirm = 0; g.persist(); g.note("Настройки сброшены."); break;
     case Action::ResetProgress:
@@ -232,10 +259,12 @@ void handleKeys(Game& g, View& v) {
         return;
     }
     if (IsKeyPressed(KEY_F11)) {
+#ifndef __ANDROID__
         applyDisplay(g, wrapped(g.display, 1, static_cast<int>(displays.size())), true);
+#endif
         return;
     }
-    const bool escape = IsKeyPressed(KEY_ESCAPE);
+    const bool escape = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACK);
     const bool enter = IsKeyPressed(KEY_ENTER);
     const bool space = IsKeyPressed(KEY_SPACE);
     if (g.screen == Screen::Playing) {
@@ -269,7 +298,8 @@ void handleKeys(Game& g, View& v) {
     }
 }
 
-void handleMouse(Game& g, View& v, bool& running) {
+void handlePointer(Game& g, View& v, bool& running) {
+    // raylib's Android backend feeds primary touch into the same pointer API.
     v.pressed = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         const bool served = g.screen == Screen::Playing && !g.admin && g.serveAt(g.pointer);
@@ -305,6 +335,14 @@ void handleMouse(Game& g, View& v, bool& running) {
 int app(int argc, char* argv[]) {
     const auto root = gameDirectory();
     Game game(savePath(root));
+#ifdef __ANDROID__
+    (void)argc;
+    (void)argv;
+    game.display = 0;
+    SetTraceLogLevel(LOG_WARNING);
+    InitWindow(0, 0, "Spellcraft Diner Deluxe");
+    SetTargetFPS(60);
+#else
     int requested = game.display;
     for (int i = 1; i < argc; ++i) {
         const std::string_view argument(argv[i]);
@@ -319,18 +357,29 @@ int app(int argc, char* argv[]) {
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | (game.save.settings.vsync ? FLAG_VSYNC_HINT : 0u));
     InitWindow(initial.width ? initial.width : 1280, initial.height ? initial.height : 720, "Spellcraft Diner Deluxe");
+#endif
     if (!IsWindowReady())
         return 1;
+#ifdef __ANDROID__
+    auto* activity = GetAndroidApp();
+    activeGame = &game;
+    raylibActivityCommand = activity->onAppCmd;
+    activity->onAppCmd = activityCommand;
+#endif
     SetExitKey(KEY_NULL);
+#ifndef __ANDROID__
     SetWindowMinSize(800, 450);
+#endif
     {
         Art art(root);
         Audio audio(root);
         game.bossArtCount = static_cast<int>(art.bosses.size());
         View view(game, art);
         FrameRenderer renderer;
+#ifndef __ANDROID__
         applyDisplay(game, requested, false);
         bool vsync = game.save.settings.vsync;
+#endif
         bool running = true;
         while (running && !WindowShouldClose()) {
             auto canvas = fitCanvas(GetScreenWidth(), GetScreenHeight());
@@ -344,12 +393,14 @@ int app(int argc, char* argv[]) {
             handleKeys(game, view);
             if (game.screen == previousScreen && game.admin == previousAdmin && game.display == previousDisplay) {
                 view.pointerMoved(previousPointer);
-                handleMouse(game, view, running);
+                handlePointer(game, view, running);
             }
+#ifndef __ANDROID__
             if (vsync != game.save.settings.vsync) {
                 vsync = game.save.settings.vsync;
                 framePacing(vsync);
             }
+#endif
             game.advance(dt);
             audio.frame(game, dt);
             canvas = fitCanvas(GetScreenWidth(), GetScreenHeight());
@@ -359,6 +410,10 @@ int app(int argc, char* argv[]) {
             game.saveRecord();
         game.persist();
     }
+#ifdef __ANDROID__
+    activity->onAppCmd = raylibActivityCommand;
+    activeGame = nullptr;
+#endif
     CloseWindow();
     return 0;
 }

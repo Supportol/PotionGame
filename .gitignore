@@ -7,5 +7,7 @@
 /dist/
 /saves/
 /SpellcraftDiner.exe
+/SpellcraftDiner.apk
+/android/sdk-path.txt
 /SpellcraftDiner.pdb
 *.user

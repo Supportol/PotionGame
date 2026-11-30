@@ -50,7 +50,15 @@ SpellcraftDiner.exe --900
 
 ## Сборка
 
-Установите CMake 3.24 или новее и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++» и Windows SDK. Запустите `build.bat`. После проверки готовый `SpellcraftDiner.exe` появится в корне проекта. Закреплённые версии raylib и nlohmann/json лежат в `vendor/`. Библиотека raylib 5.5 собрана из исходников с параметром `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` для статического подключения среды выполнения.
+`build.bat` собирает Windows EXE и Android APK в корень проекта. Для одного варианта используйте `build.bat windows` или `build.bat android`.
+
+Для Android нужны JDK 17+, Ninja и пакеты Android SDK `platforms;android-35`, `build-tools;35.0.0`, `ndk;28.2.13676358`. Скрипт ищет SDK по `ANDROID_HOME`, `ANDROID_SDK_ROOT`, локальному файлу `android/sdk-path.txt` или стандартному пути `%LOCALAPPDATA%\Android\Sdk`. Для первой сборки CMake скачивает закреплённую версию исходников raylib. Можно указать локальный архив через `POTION_RAYLIB_ARCHIVE`.
+
+`SpellcraftDiner.apk` подписывается локальным ключом разработки и рассчитан на Android 6.0+ с ABI ARM64 или x86-64. Храните ключ из `%LOCALAPPDATA%\PotionGame\AndroidSigning`, если нужно обновлять уже установленный APK с сохранением прогресса.
+
+На телефоне игра открывается горизонтально. Касайтесь ингредиентов и кнопок, а для выдачи коснитесь флакона, затем гостя, или перетащите флакон. Пауза находится вверху справа. Прогресс хранится в данных приложения.
+
+Для Windows установите CMake 3.24 или новее и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++» и Windows SDK. После проверки готовый `SpellcraftDiner.exe` появится в корне проекта. Закреплённые версии raylib и nlohmann/json лежат в `vendor/`. Библиотека raylib 5.5 собрана из исходников с параметром `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` для статического подключения среды выполнения.
 
 ```bat
 cmake -S . -B build-cpp -A x64

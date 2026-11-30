@@ -9,6 +9,9 @@ file(GLOB asset_files RELATIVE "${asset_root}" CONFIGURE_DEPENDS
     "${asset_root}/items/ingredients/*.png"
     "${asset_root}/items/potions/*.png"
     "${asset_root}/music/menu.mp3" "${asset_root}/music/game.mp3" "${asset_root}/music/shop.mp3")
+if(ANDROID)
+    list(APPEND asset_files "fonts/NotoSans-Regular.ttf" "fonts/NotoSans-Bold.ttf" "fonts/OFL.txt")
+endif()
 
 set(resource_id 1000)
 set(resource_script "#pragma code_page(65001)\n")

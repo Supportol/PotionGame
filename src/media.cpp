@@ -47,8 +47,7 @@ std::string bossName(const fs::path& file) {
     return name;
 }
 
-Font loadFont(const fs::path& file) {
-    const auto bytes = fileBytes(file);
+Font loadFont(std::span<const unsigned char> bytes) {
     if (bytes.empty())
         return GetFontDefault();
     std::vector<int> characters;
@@ -201,19 +200,20 @@ Art::Art(const fs::path& root)
     UnloadImage(radial);
     loaded_.push_back(glow);
 
-    fs::path fontRoot;
-#ifdef _WIN32
+#if defined(__ANDROID__)
+    font = loadFont(embeddedBytes("fonts/NotoSans-Regular.ttf"));
+    bold = loadFont(embeddedBytes("fonts/NotoSans-Bold.ttf"));
+#elif defined(_WIN32)
     wchar_t* buffer = nullptr;
     _wdupenv_s(&buffer, nullptr, L"WINDIR");
     const std::unique_ptr<wchar_t, decltype(&std::free)> windows(buffer, std::free);
-    if (windows)
-        fontRoot = fs::path(windows.get()) / "Fonts";
-    font = loadFont(fontRoot / "segoeui.ttf");
-    bold = loadFont(fontRoot / "segoeuib.ttf");
+    const auto fontRoot = windows ? fs::path(windows.get()) / "Fonts" : fs::path{};
+    font = loadFont(fileBytes(fontRoot / "segoeui.ttf"));
+    bold = loadFont(fileBytes(fontRoot / "segoeuib.ttf"));
 #else
-    fontRoot = "/usr/share/fonts/truetype/dejavu";
-    font = loadFont(fontRoot / "DejaVuSans.ttf");
-    bold = loadFont(fontRoot / "DejaVuSans-Bold.ttf");
+    const fs::path fontRoot = "/usr/share/fonts/truetype/dejavu";
+    font = loadFont(fileBytes(fontRoot / "DejaVuSans.ttf"));
+    bold = loadFont(fileBytes(fontRoot / "DejaVuSans-Bold.ttf"));
 #endif
 }
 
