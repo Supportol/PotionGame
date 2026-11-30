@@ -1,4 +1,5 @@
 #include "view.hpp"
+#include "sky.hpp"
 
 #include <rlgl.h>
 #include <algorithm>
@@ -436,7 +437,9 @@ void View::background(bool playing) {
         DrawRectangle(0, 0, width, height, Fade(ink, g_.screen == Screen::Menu ? .15f : .56f));
         return;
     }
-    DrawRectangleGradientV(0, 0, width, height, {49, 36, 73, 255}, {23, 18, 32, 255});
+    const float night = playing ? nightAmount(g_.elapsed) : 1.f;
+    DrawRectangleGradientV(0, 0, width, height, mix({97, 66, 69, 255}, {49, 36, 73, 255}, night),
+                           mix({49, 32, 42, 255}, {23, 18, 32, 255}, night));
     for (int i = 0; i < 13; ++i)
         DrawLineEx({i * width / 12.f, 0}, {i * width / 12.f, height}, 3, Fade(ink, .28f));
     glow({174, 259}, 880, 962, {88, 156, 226, 255}, .40f);
@@ -450,13 +453,8 @@ void View::background(bool playing) {
     if (!playing)
         return;
     DrawRectangleRounded({62, 105, 226, 292}, .81f, 18, {23, 22, 42, 255});
-    DrawRectangleRounded({73, 117, 204, 268}, .83f, 18, {29, 47, 77, 255});
-    DrawCircleV({215, 186}, 43, {245, 226, 174, 255});
-    DrawCircleV({232, 172}, 39, {29, 47, 77, 255});
-    for (int i = 0; i < 11; ++i)
-        DrawCircleV({105.f + (i * 47) % 142, 142.f + (i * 51) % 202}, 1.4f, Fade(ice, .65f));
-    DrawRectangle(171, 125, 8, 255, {73, 59, 72, 255});
-    DrawRectangle(76, 250, 198, 8, {73, 59, 72, 255});
+    drawSky({73, 117, 204, 268}, g_.elapsed);
+    DrawRectangle(76, 249, 198, 7, {73, 59, 72, 255});
     DrawRectangleRounded({48, 384, 255, 17}, .55f, 12, {85, 58, 47, 255});
     DrawRectangle(1517, 308, 350, 14, {94, 64, 49, 255});
     for (int i = 0; i < 5; ++i) {

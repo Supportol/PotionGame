@@ -30,6 +30,7 @@ struct Save {
     std::vector<Amount> collection = std::vector<Amount>(species.size());
     std::map<std::string, Amount, std::less<>> best;
     int mode = 0, difficulty = 1, display = 0;
+    int day = 1;
     Settings settings;
     Stats stats;
 

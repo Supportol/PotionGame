@@ -44,7 +44,7 @@ void simulation(const fs::path& saveFile) {
     const std::array recipe{0, 3};
     const int newRecipe = findRecipe(recipe);
     require(newRecipe >= 0 && game.buy(Shop::Potions, newRecipe), "Recipe purchase");
-    require(game.save.coins == coinsBefore - 140 - 100 - 55, "Purchase charges");
+    require(game.save.coins == coinsBefore - 110 - 100 - 55, "Purchase charges");
     game.start();
     game.spawn(false);
     auto& guest = game.clients[0];
@@ -92,8 +92,8 @@ void simulation(const fs::path& saveFile) {
     game.spawn(true);
     auto& boss = game.clients[0];
     const int bossSlot = boss.slot;
-    require(boss.boss && boss.bossArt >= 0 && boss.bossArt < game.bossArtCount && boss.orders.size() >= 3,
-            "Boss is missing its custom portrait or multi-potion order");
+    require(boss.boss && boss.bossArt >= 0 && boss.bossArt < game.bossArtCount && boss.orders.size() == 2,
+            "Boss is missing its custom portrait or two-potion order");
     for (const auto potion : boss.orders) {
         game.carried = potion;
         game.serve(bossSlot);
@@ -222,15 +222,18 @@ void upgradeAndExpiry(const fs::path& saveFile) {
     game.spawn(true);
     game.clients.front().patience = .01f;
     ticks(game, 2);
-    require(game.lives == 3, "Unshielded boss expiry did not cost two lives");
+    require(game.lives == 4, "Unshielded boss expiry did not cost one life");
 }
 
 void longShift(const fs::path& saveFile) {
     Game normal(saveFile, 955), reduced(saveFile, 955);
+    normal.save.settings.reducedMotion = false;
+    normal.save.settings.particles = 2;
     reduced.save.settings.reducedMotion = true;
     reduced.save.settings.particles = 0;
     for (auto* game : {&normal, &reduced}) {
         game->mode = 2;
+        game->save.day = 2;
         game->bossArtCount = 2;
         game->save.levels[6] = 3;
         game->start();
@@ -238,6 +241,8 @@ void longShift(const fs::path& saveFile) {
     constexpr int duration = 20 * 60;
     for (int second = 0; second < duration; ++second) {
         for (auto* game : {&normal, &reduced}) {
+            if (game->screen == Screen::GameOver)
+                game->start();
             if (second % 45 == 0)
                 game->useSkill();
             if (second % 60 >= 16) {
@@ -251,12 +256,89 @@ void longShift(const fs::path& saveFile) {
                 game->tick(.05f);
         }
         require(normal.score == reduced.score && normal.combo == reduced.combo &&
-                normal.lives == reduced.lives && normal.clients.size() == reduced.clients.size(),
+                normal.lives == reduced.lives && normal.clients.size() == reduced.clients.size() &&
+                normal.save.day == reduced.save.day && normal.screen == reduced.screen,
                 "Reduced motion changed long-shift simulation");
     }
-    require(std::abs(reduced.elapsed - duration) < 1 && reduced.run.served > 20 &&
+    require(std::abs(reduced.save.stats.playTime - normal.save.stats.playTime) < .01 &&
             reduced.save.stats.bosses > 0 && reduced.save.coins == normal.save.coins,
             "Long shift did not cover guest and boss orders");
+}
+
+void timedShift(const fs::path& saveFile) {
+    Game game(saveFile, 21);
+    game.save.day = 1;
+    game.mode = 0;
+    game.difficulty = 1;
+    game.bossArtCount = 1;
+    game.start();
+    require(game.quota == 12 && game.shiftDay == 1 && game.run.delivered == 0, "First shift quota is wrong");
+    game.elapsed = daySeconds - .02f;
+    game.go(Screen::Pause);
+    ticks(game, 4);
+    require(game.elapsed < daySeconds, "Pause advanced the daylight clock");
+    game.go(Screen::Playing);
+    ticks(game, 4);
+    require(game.elapsed >= daySeconds && game.screen == Screen::Playing, "Night ended the shift prematurely");
+    game.elapsed = shiftSeconds - .02f;
+    ticks(game, 4);
+    require(game.elapsed == shiftSeconds && game.screen == Screen::GameOver && game.save.day == 1,
+            "Missing the quota advanced a campaign day");
+
+    game.start();
+    game.spawn(true);
+    const auto orders = game.clients.front().orders;
+    const auto slot = game.clients.front().slot;
+    for (const int potion : orders) {
+        game.carried = potion;
+        game.serve(slot);
+    }
+    require(game.run.delivered == 2 && game.run.served == 1, "Quota did not count each boss potion once");
+    game.run.delivered = game.quota;
+    game.elapsed = shiftSeconds - .02f;
+    ticks(game, 4);
+    require(game.screen == Screen::GameOver && game.save.day == 2 && readSave(saveFile).day == 2,
+            "Completing the quota did not persist the next day");
+    game.start();
+    require(game.shiftDay == 2 && game.quota == 14 && game.elapsed == 0.f, "Next day did not reset the sky and raise the quota");
+}
+
+void firstDayPace(const fs::path& saveFile) {
+    for (int difficulty = 0; difficulty < 3; ++difficulty) {
+        Game game(saveFile, 397);
+        game.save = Save{};
+        game.mode = 0;
+        game.difficulty = difficulty;
+        game.bossArtCount = 2;
+        game.start();
+        int servingSlot = -1;
+        float nextOrder = 6;
+        while (game.screen == Screen::Playing) {
+            game.tick(.05f);
+            if (game.screen != Screen::Playing)
+                break;
+            if (servingSlot >= 0 && game.cauldron.ready >= 0) {
+                game.pickUp({1150, 870});
+                game.serve(servingSlot);
+                servingSlot = -1;
+            }
+            if (servingSlot >= 0 || game.elapsed < nextOrder)
+                continue;
+            const auto next = std::ranges::find_if(game.clients, [](const Client& guest) {
+                return !guest.served && guest.patience > brewTime + .1f;
+            });
+            if (next == game.clients.end())
+                continue;
+            require(!next->boss, "A boss appeared on day one");
+            for (int index : potions[next->desired()].recipe)
+                game.addIngredient(index);
+            game.startBrew();
+            require(game.cauldron.brew > 0, "Pace test could not start a valid recipe");
+            servingSlot = next->slot;
+            nextOrder = game.elapsed + 9;
+        }
+        require(game.quotaMet() && game.save.day == 2, "One order per nine seconds missed the first-day quota");
+    }
 }
 
 void graphics(const fs::path& project, const fs::path& build, const fs::path& saveFile) {
@@ -358,6 +440,22 @@ void graphics(const fs::path& project, const fs::path& build, const fs::path& sa
                     require(ok, "Cannot save the frame for visual QA");
                 }
             }
+            game.screen = Screen::Playing;
+            game.admin = false;
+            game.adminMix = 0;
+            game.elapsed = daySeconds + 30;
+            BeginTextureMode(target);
+            ClearBackground(BLACK);
+            BeginMode2D({canvas.offset, {}, 0, canvas.scale});
+            view.draw(1.f / 60);
+            EndMode2D();
+            EndTextureMode();
+            auto night = LoadImageFromTexture(target.texture);
+            ImageFlipVertical(&night);
+            const bool savedNight = ExportImage(night, (build / ("night-" + std::to_string(w) + ".png")).string().c_str());
+            UnloadImage(night);
+            require(savedNight, "Cannot save night frame");
+            game.elapsed = 1;
             game.admin = false;
             game.adminMix = 0;
             game.save.settings.reducedMotion = false;
@@ -396,6 +494,8 @@ int main(int argc, char** argv) {
         frameTiming(file);
         upgradeAndExpiry(file);
         longShift(file);
+        timedShift(file);
+        firstDayPace(file);
         graphics(project, build, file);
         std::cout << "Catalog, purchase, brew, pause, serve, boss, stardust, save, frame timing and both layouts passed.\n";
         return 0;

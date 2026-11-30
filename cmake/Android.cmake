@@ -23,7 +23,7 @@ target_link_libraries(potion_android_raylib PUBLIC android log EGL GLESv2 OpenSL
 
 include(cmake/EmbeddedAssets.cmake)
 add_library(SpellcraftDiner SHARED src/main.cpp src/catalog.cpp src/save.cpp src/game.cpp
-    src/android_assets.cpp src/media.cpp src/view.cpp src/view_scene.cpp src/view_menus.cpp)
+    src/android_assets.cpp src/media.cpp src/sky.cpp src/view.cpp src/view_scene.cpp src/view_menus.cpp)
 target_compile_features(SpellcraftDiner PRIVATE cxx_std_20)
 target_include_directories(SpellcraftDiner PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(SpellcraftDiner SYSTEM PRIVATE vendor/nlohmann)

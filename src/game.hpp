@@ -99,7 +99,7 @@ struct Cauldron {
 };
 
 struct RunStats {
-    Amount served{}, coins{}, bestCombo{}, brewed{};
+    Amount served{}, coins{}, bestCombo{}, brewed{}, delivered{};
 };
 
 Rectangle clientSlot(int index);
@@ -131,7 +131,9 @@ public:
     Shop purchasedCategory = Shop::Upgrades;
     Color flashColor = WHITE, bannerColor = gold;
     std::string message, banner;
-    Amount score = 0, nextBoss = 500;
+    Amount score = 0;
+    int shiftDay = 1, quota = 12;
+    bool quotaMet() const { return run.delivered >= quota; }
     double shownScore = 0, shownCoins = 0;
     int lives = 0, shields = 0, combo = 0, carried = -1, bossArtCount = 0;
     bool drag = false, newRecord = false, admin = false, god = false, safeBrew = false, freezePatience = false;
@@ -192,8 +194,10 @@ private:
     float nextSpawn_ = 1.2f;
     bool unknownRecipe_ = false;
     bool saveFailed_ = false;
+    bool bossSpawned_ = false;
 
     void updatePlaying(float dt);
+    void finishShift(bool timeUp);
     void updateEffects(float dt);
     float visualRand(float first, float last);
     void press(KitchenControl control) { kitchenFeedback[static_cast<std::size_t>(control)] = 1; }

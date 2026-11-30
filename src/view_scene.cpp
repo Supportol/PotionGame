@@ -15,6 +15,12 @@ constexpr Rectangle clearButton{900, 995, 200, 50};
 constexpr Rectangle skillButton{1125, 995, 130, 50};
 
 Vector2 mid(Rectangle rect) { return {rect.x + rect.width / 2, rect.y + rect.height / 2}; }
+
+std::string shiftClock(float seconds) {
+    const auto remaining = static_cast<int>(std::ceil(std::max(0.f, seconds)));
+    return std::to_string(remaining / 60) + (remaining % 60 < 10 ? ":0" : ":") +
+           std::to_string(remaining % 60);
+}
 } // namespace
 
 void View::mainMenu() {
@@ -74,6 +80,8 @@ void View::setup() {
         button({450.f + i * 360, 522 + dy, 300, 96}, difficulties[i].label, Action::Difficulty, i, true,
                g_.difficulty == i, difficulties[i].detail);
     }
+    label("День " + std::to_string(g_.save.day) + " · 3 минуты · " +
+          std::to_string(shiftQuota(g_.save.day, g_.difficulty)) + " зелий по квоте", 960, 785, 24, gold);
     button({750, 863, 420, 100}, "В бой!", Action::Start, 0, true, true,
            std::string(modes[g_.mode].label) + " · " + std::string(difficulties[g_.difficulty].label),
            {100, 71, 147, 255}, 34);
@@ -270,12 +278,18 @@ void View::play() {
     glow({688, 35}, 98, 66, gold, .57f * g_.coinFlash);
     coin({686, 35}, 12 * (1 + .18f * g_.coinFlash * motion));
     label(std::to_string(static_cast<Amount>(g_.shownCoins)), 704, 35, 25 * (1 + .2f * g_.coinFlash * motion), gold, Align::Left, true);
+    const bool night = t >= daySeconds;
+    const auto phase = night ? "Ночь" : "День";
+    const auto clock = shiftClock((night ? shiftSeconds : daySeconds) - t);
+    label(std::string(phase) + " " + clock, 908, 34, 22, night ? ice : gold, Align::Center, true);
+    label("Квота " + std::to_string(g_.run.delivered) + "/" + std::to_string(g_.quota), 1108, 34, 22,
+          g_.quotaMet() ? good : textColor, Align::Center, true);
     if (g_.combo > 1) {
         const float remaining = unit(g_.comboTime / 7);
-        glow({1171, 34}, 210, 69, good, g_.comboPulse * .36f);
-        label("Комбо ×" + std::to_string(g_.combo), 1118, 31, 24 * (1 + .16f * g_.comboPulse * motion),
+        glow({1323, 34}, 210, 69, good, g_.comboPulse * .36f);
+        label("Комбо ×" + std::to_string(g_.combo), 1270, 31, 24 * (1 + .16f * g_.comboPulse * motion),
               mix(muted, good, remaining), Align::Left, true);
-        DrawRectangleRounded({1118, 49, 120 * remaining, 3}, .8f, 6, Fade(good, .71f));
+        DrawRectangleRounded({1270, 49, 120 * remaining, 3}, .8f, 6, Fade(good, .71f));
     }
     label(std::string(modes[g_.mode].label) + " · " + std::string(difficulties[g_.difficulty].label),
           pauseButton.x - 26, 35, 19, muted, Align::Right);
@@ -373,6 +387,10 @@ void View::gameOver() {
     const float dy = (1 - alpha) * 32 * g_.motion();
     DrawRectangle(0, 0, width, height, Fade(BLACK, .79f * alpha));
     label("Смена окончена", 960, 281 + dy, 61, Fade(gold, alpha), Align::Center, true, true);
+    const bool advanced = g_.elapsed >= shiftSeconds && g_.quotaMet();
+    const auto result = advanced ? " · Квота выполнена" : g_.lives == 0 ? " · Закончились жизни" : " · Квота не выполнена";
+    label("День " + std::to_string(g_.shiftDay) + " · Зелья " + std::to_string(g_.run.delivered) + "/" +
+          std::to_string(g_.quota) + result, 960, 340 + dy, 24, Fade(advanced ? good : muted, alpha));
     panel({580, 363 + dy, 760, 315}, dusk, border, alpha);
     const std::array titles{"Очки", "Монеты за смену", "Клиентов обслужено", "Лучшее комбо"};
     const std::array values{g_.score, g_.run.coins, g_.run.served, g_.run.bestCombo};
@@ -385,7 +403,8 @@ void View::gameOver() {
     }
     if (g_.newRecord)
         label("НОВЫЙ РЕКОРД!", 960, 729 + dy, 32, Fade(good, alpha), Align::Center, true, true);
-    button({560, 775 + dy, 380, 79}, "Ещё раз", Action::Start, 0, true, true, {}, panelColor, 24, 0, alpha);
+    button({560, 775 + dy, 380, 79}, advanced ? "Следующий день" : "Повторить день",
+           Action::Start, 0, true, true, {}, panelColor, 24, 0, alpha);
     button({980, 775 + dy, 380, 79}, "В меню", Action::Menu, 0, true, false, {}, panelColor, 24, 0, alpha);
 }
 

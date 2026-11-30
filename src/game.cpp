@@ -103,7 +103,9 @@ void Game::go(Screen target) {
 
 void Game::start() {
     score = 0;
-    nextBoss = 500;
+    shiftDay = save.day;
+    quota = shiftQuota(shiftDay, difficulty);
+    bossSpawned_ = false;
     shownScore = 0;
     elapsed = 0;
     nextSpawn_ = 1.2f;
@@ -192,7 +194,7 @@ int Game::level(std::string_view id) const {
 int Game::maxLives() const { return mode == 2 ? 99 : difficulties[difficulty].lives + level("life"); }
 bool Game::albumComplete() const { return std::ranges::all_of(save.collection, [](Amount n) { return n > 0; }); }
 double Game::rewardMultiplier() const {
-    return (1 + .1 * level("wealth")) * (albumComplete() ? 1.05 : 1) * modes[mode].reward * difficulties[difficulty].reward;
+    return (1 + .08 * level("wealth")) * (albumComplete() ? 1.05 : 1) * modes[mode].reward * difficulties[difficulty].reward;
 }
 
 bool Game::knowsRecipeIngredients(int index) const {
@@ -341,8 +343,16 @@ void Game::tick(float dt) {
 }
 
 void Game::updatePlaying(float dt) {
+    dt = std::min(dt, shiftSeconds - elapsed);
+    const bool wasDay = elapsed < daySeconds;
     elapsed += dt;
     save.stats.playTime += dt;
+    if (elapsed >= shiftSeconds) {
+        finishShift(true);
+        return;
+    }
+    if (wasDay && elapsed >= daySeconds)
+        note("Наступила ночь. До закрытия лавки одна минута.", 4);
     if (carried >= 0) {
         const float horizontalLag = pointer.x - carriedAt.x;
         carryTilt = toward(carryTilt, std::clamp(horizontalLag * .095f, -16.f, 16.f), 18, dt);
@@ -384,17 +394,21 @@ void Game::updatePlaying(float dt) {
         combo = 0;
 
     if ((nextSpawn_ -= dt) <= 0) {
-        if (clients.size() < 4) {
+        const auto waiting = std::ranges::count_if(clients, [](const Client& c) { return !c.served; });
+        const int queueLimit = shiftDay == 1 || difficulty == 0 ? 2 : 3;
+        if (elapsed < shiftSeconds - 15 && clients.size() < 4 && waiting < queueLimit) {
             spawn(false);
-            nextSpawn_ = static_cast<float>(std::max(1., std::max(2.f, 5.2f - elapsed * .035f) *
-                modes[mode].spawn * difficulties[difficulty].spawn + .25 * level("charm") + rand(-.4f, .8f)));
+            const float interval = std::max(4.9f, 7.3f - .32f * (shiftDay - 1));
+            nextSpawn_ = static_cast<float>(interval * modes[mode].spawn * difficulties[difficulty].spawn +
+                                            .28 * level("charm") + rand(-.35f, .35f));
         } else {
             nextSpawn_ = .4f;
         }
     }
-    if (bossArtCount > 0 && score >= nextBoss && clients.size() < 4 && std::ranges::none_of(clients, &Client::boss)) {
+    if (!bossSpawned_ && bossArtCount > 0 && shiftDay >= 2 && elapsed >= 55 && elapsed < daySeconds &&
+        run.served >= 4 && clients.size() < 4 && std::ranges::none_of(clients, &Client::boss)) {
         spawn(true);
-        nextBoss += 600;
+        bossSpawned_ = true;
     }
     for (std::size_t i = 0; i < clients.size();) {
         auto& client = clients[i];
@@ -426,7 +440,7 @@ void Game::updatePlaying(float dt) {
         if (expired) {
             combo = 0;
             comboTime = 0;
-            loseLife(boss ? "Босс ушёл, не дождавшись зелья!" : "Клиент ушёл, не дождавшись зелья!", boss ? 2 : 1);
+            loseLife(boss ? "Босс ушёл, не дождавшись зелья!" : "Клиент ушёл, не дождавшись зелья!", 1);
             if (screen != Screen::Playing)
                 break;
         }
@@ -435,30 +449,29 @@ void Game::updatePlaying(float dt) {
 
 int Game::choosePotion(bool boss) {
     std::vector<int> choices;
+    const int tierLimit = std::min(3, shiftDay);
     for (int i = 0; i < static_cast<int>(potions.size()); ++i) {
         const auto& p = potions[i];
-        if (save.knownPotions[i] && static_cast<int>(p.recipe.size()) <= capacity() && knowsRecipeIngredients(i) &&
-            (boss ? p.tier > 0 : !p.bossOnly))
+        if (save.knownPotions[i] && p.tier <= tierLimit && static_cast<int>(p.recipe.size()) <= capacity() &&
+            knowsRecipeIngredients(i) && (boss ? p.tier > 0 : !p.bossOnly))
             choices.push_back(i);
     }
     if (choices.empty())
         return 0;
-    if (boss && std::ranges::any_of(choices, [](int i) { return potions[i].tier >= 2; }))
-        std::erase_if(choices, [](int i) { return potions[i].tier < 2; });
     std::vector<double> weights;
     for (int i : choices) {
         const auto& p = potions[i];
-        weights.push_back(std::array{1., 2.4, 5.5, 10.}[p.tier] *
-            (p.recipe.size() >= 3 ? 1.5 : 1.) * (p.recipe.size() >= 4 ? 2. : 1.));
+        weights.push_back(boss ? std::array{1., 1.6, 1.4, 1.}[p.tier] :
+                                  std::array{1.8, 1.35, 1.0, .7}[p.tier]);
     }
     return choices[std::discrete_distribution<int>(weights.begin(), weights.end())(rng_)];
 }
 
 float Game::patience(int potion, bool boss) const {
-    const int tier = potions[potion].tier;
-    const double initial = boss ? 32 + tier * 3 : std::array{16., 19., 23., 28.}[tier];
-    return static_cast<float>(std::max(5., (initial + 1.2 * level("patience")) *
-        difficulties[difficulty].patience * modes[mode].patience - (score / 200) * .6));
+    const auto& p = potions[potion];
+    const double initial = (boss ? 25. : 23.) + 1.5 * p.tier + 5. * (p.recipe.size() - 2);
+    return static_cast<float>(initial * difficulties[difficulty].patience * modes[mode].patience +
+                              2. * level("patience"));
 }
 
 void Game::spawn(bool boss) {
@@ -476,7 +489,7 @@ void Game::spawn(bool boss) {
     const int guest = boss ? -1 : random(0, static_cast<int>(species.size()) - 1);
     const bool golden = !boss && score >= 120 && std::ranges::none_of(clients, &Client::golden) && rand(0, 1) < .07f;
     std::vector<int> orders;
-    const int total = boss ? random(3, 5) : 1;
+    const int total = boss ? 2 : 1;
     int tries = 0;
     while (static_cast<int>(orders.size()) < total) {
         const int p = choosePotion(boss);
@@ -486,10 +499,8 @@ void Game::spawn(bool boss) {
     float patienceTime = 0;
     for (int p : orders)
         patienceTime += patience(p, boss);
-    if (boss)
-        patienceTime *= .7f;
     if (golden)
-        patienceTime = std::max(5.f, patienceTime * .75f);
+        patienceTime *= .85f;
     const int slot = free[random(0, static_cast<int>(free.size()) - 1)];
     const int art = boss ? random(0, bossArtCount - 1) : -1;
     clients.push_back({slot, guest, std::move(orders), patienceTime, patienceTime, visualRand(0, 2 * pi), art, boss, golden});
@@ -659,21 +670,23 @@ void Game::serve(int slot) {
     potionMotion = PotionMotion{given, carriedAt, {point.x, point.y + 30}, 0, p.id == potions[client.desired()].id};
     if (p.id != potions[client.desired()].id) {
         const auto need = std::string(potions[client.desired()].name);
-        const bool boss = client.boss;
         exits.push_back({client});
         clients.erase(found);
         combo = 0;
         comboTime = 0;
         burst(EffectKind::Smoke, point, bad, 14, 116, -34);
         ring(point, bad, .46f);
-        loseLife("Не тот рецепт: нужно было «" + need + "».", boss ? 2 : 1);
+        loseLife("Не тот рецепт: нужно было «" + need + "».", 1);
         return;
     }
 
+    ++run.delivered;
+    if (run.delivered == quota)
+        announce("КВОТА ВЫПОЛНЕНА", good, 2);
     if (client.boss && client.order + 1 < client.orders.size()) {
         ++client.order;
         client.reaction = 1;
-        client.patience = std::min(client.maxPatience, client.patience + client.maxPatience * .15f);
+        client.patience = std::min(client.maxPatience, client.patience + 8.f);
         const auto reward = static_cast<Amount>(p.price * rewardMultiplier());
         score += reward;
         save.coins += reward;
@@ -692,7 +705,7 @@ void Game::serve(int slot) {
     comboPulse = 1;
     comboTime = 7;
     const float ratio = client.ratio();
-    const int base = (p.price + (client.boss ? 120 + 80 * static_cast<int>(client.orders.size()) : 0)) *
+    const int base = (p.price + (client.boss ? 85 : 0)) *
                      (client.golden ? 3 : 1);
     const auto reward = static_cast<Amount>(base * rewardMultiplier() * (1 + std::min(combo - 1, 10) * .05) *
                                            (1 + .25 * std::max(0., (ratio - .5) / .5)));
@@ -745,6 +758,17 @@ void Game::serve(int slot) {
     }
 }
 
+void Game::finishShift(bool timeUp) {
+    carried = -1;
+    drag = false;
+    if (timeUp && quotaMet())
+        save.day = std::min(shiftDay + 1, maxCampaignDay);
+    saveRecord();
+    persist();
+    go(Screen::GameOver);
+    cue(SoundCue::GameOver);
+}
+
 void Game::loseLife(std::string reason, int count) {
     if (god || mode == 2) {
         note(god ? "[ADMIN] " + reason : reason, 4);
@@ -772,12 +796,7 @@ void Game::loseLife(std::string reason, int count) {
     cue(SoundCue::Lose);
     floatText("-" + std::to_string(count) + " жизнь", {960, 114}, bad);
     if (lives == 0) {
-        carried = -1;
-        drag = false;
-        saveRecord();
-        persist();
-        go(Screen::GameOver);
-        cue(SoundCue::GameOver);
+        finishShift(false);
     }
 }
 
@@ -790,8 +809,8 @@ void Game::useSkill() {
         cue(SoundCue::Error, .75f);
         return;
     }
-    freeze = 4.f + 1.5f * skill;
-    cooldown = maxCooldown = static_cast<float>(std::max(10, 45 - 6 * skill));
+    freeze = 5.f + skill;
+    cooldown = maxCooldown = static_cast<float>(36 - 4 * skill);
     flash = .4f;
     flashColor = ice;
     cue(SoundCue::Hourglass);

@@ -27,7 +27,7 @@ target_link_libraries(potion_game PUBLIC potion_raylib)
 
 include(cmake/EmbeddedAssets.cmake)
 
-add_library(potion_views STATIC src/embedded_assets.cpp src/media.cpp src/view.cpp src/view_scene.cpp src/view_menus.cpp)
+add_library(potion_views STATIC src/embedded_assets.cpp src/media.cpp src/sky.cpp src/view.cpp src/view_scene.cpp src/view_menus.cpp)
 target_include_directories(potion_views PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(potion_views PUBLIC potion_game)
 

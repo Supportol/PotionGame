@@ -155,6 +155,7 @@ Save readSave(const fs::path& path) {
     save.mode = enumIndex(modes, member(data, "mode"), 0);
     save.difficulty = enumIndex(difficulties, member(data, "difficulty"), 1);
     save.display = enumIndex(displays, member(data, "screen_mode"), 0);
+    save.day = static_cast<int>(number(member(data, "day"), 1, 1, maxCampaignDay));
     const auto& settings = member(data, "settings");
     save.settings.music = static_cast<float>(number(member(settings, "music"), .7, 0, 1));
     save.settings.sfx = static_cast<float>(number(member(settings, "sfx"), .8, 0, 1));
@@ -181,7 +182,7 @@ bool writeSave(const fs::path& path, const Save& save) {
     const auto& s = save.settings;
     const auto& stats = save.stats;
     Json data{
-        {"version", 3}, {"coins", save.coins}, {"upgrades", Json::object()},
+        {"version", 3}, {"day", save.day}, {"coins", save.coins}, {"upgrades", Json::object()},
         {"ingredients", knownIds(ingredients, save.knownIngredients)}, {"potions", knownIds(potions, save.knownPotions)},
         {"mode", modes[save.mode].id}, {"difficulty", difficulties[save.difficulty].id}, {"screen_mode", displays[save.display].id},
         {"best", save.best}, {"collection", Json::object()},

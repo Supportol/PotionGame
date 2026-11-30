@@ -41,13 +41,13 @@ struct Rules {
 
 inline constexpr std::array modes{
     Rules{"classic", "Классика", "Смена, боссы и рекорды", 1, 1, 1, 0},
-    Rules{"rush", "Раш", "Быстрые гости · ×1.25 очков", .62, .85, 1.25, 0},
-    Rules{"zen", "Дзен", "Спокойная игра без поражения", 1.08, 1.18, 1, 99}
+    Rules{"rush", "Раш", "Быстрые гости · ×1.25 очков", .80, .94, 1.25, 0},
+    Rules{"zen", "Дзен", "Квота без потери жизней", 1.08, 1.24, 1, 99}
 };
 inline constexpr std::array difficulties{
     Rules{"easy", "Легко", "4 жизни · больше терпения", 1.12, 1.22, .8, 4},
     Rules{"normal", "Нормально", "3 жизни · стандартные правила", 1, 1, 1, 3},
-    Rules{"hard", "Тяжело", "2 жизни · ×1.35 очков", .84, .8, 1.35, 2}
+    Rules{"hard", "Тяжело", "2 жизни · ×1.35 очков", .90, .88, 1.35, 2}
 };
 
 struct DisplayMode {
@@ -74,6 +74,15 @@ inline constexpr int dragonIndex = 5;
 inline constexpr int width = 1920;
 inline constexpr int height = 1080;
 inline constexpr float brewTime = .55f;
+inline constexpr float daySeconds = 120.f;
+inline constexpr float nightSeconds = 60.f;
+inline constexpr float shiftSeconds = daySeconds + nightSeconds;
+inline constexpr int maxCampaignDay = 9999;
+
+constexpr int shiftQuota(int day, int difficulty) {
+    constexpr int base[]{10, 12, 14};
+    return base[difficulty] + 2 * (day < 6 ? day - 1 : 5);
+}
 
 extern const std::vector<Ingredient> ingredients;
 extern const std::vector<Potion> potions;
